@@ -17,6 +17,7 @@
 		6A4F242962544C668325F7DC /* Manrope-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = FE12D7DBEAD346E784E68CAA /* Manrope-Medium.ttf */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
+		8B6D7AA2848A67C0D2FE1646 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED7F3AE4C3C361BC896F1364 /* SceneDelegate.swift */; };
 		8D86F8A30BD4469BAA1EFDF4 /* Fraunces-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 520DE3217C7D4132B0E55C05 /* Fraunces-Regular.ttf */; };
 		9DC671B64D3F4C6B94A33A4A /* PlexMono-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 4994C06A4EEB43CFBE85D1E5 /* PlexMono-Regular.ttf */; };
 		A2CF077B9F34476AB5BCFDC2 /* Manrope-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A95E295B27604CBAAB2A3A43 /* Manrope-Bold.ttf */; };
@@ -49,6 +50,7 @@
 		DD7C5E6B5C8D48AFB1C26713 /* Fraunces-SemiBold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Fraunces-SemiBold.ttf"; path = "../assets/fonts/Fraunces-SemiBold.ttf"; sourceTree = "<group>"; };
 		E7BE18CD0BBA4E5BAE8622EF /* Manrope-Regular.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Manrope-Regular.ttf"; path = "../assets/fonts/Manrope-Regular.ttf"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
+		ED7F3AE4C3C361BC896F1364 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SceneDelegate.swift; path = DentSociaMobile/SceneDelegate.swift; sourceTree = "<group>"; };
 		F54098E2BF0149EF81BF93D9 /* OFL-Fraunces.txt */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "OFL-Fraunces.txt"; path = "../assets/fonts/OFL-Fraunces.txt"; sourceTree = "<group>"; };
 		FE12D7DBEAD346E784E68CAA /* Manrope-Medium.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Manrope-Medium.ttf"; path = "../assets/fonts/Manrope-Medium.ttf"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -70,6 +72,7 @@
 			children = (
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				761780EC2CA45674006654EE /* AppDelegate.swift */,
+				ED7F3AE4C3C361BC896F1364 /* SceneDelegate.swift */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
 				13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */,
@@ -308,6 +311,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				761780ED2CA45674006654EE /* AppDelegate.swift in Sources */,
+				8B6D7AA2848A67C0D2FE1646 /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

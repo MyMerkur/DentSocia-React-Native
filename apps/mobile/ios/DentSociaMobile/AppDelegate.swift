@@ -21,14 +21,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     reactNativeDelegate = delegate
     reactNativeFactory = factory
 
-    window = UIWindow(frame: UIScreen.main.bounds)
-
-    factory.startReactNative(
-      withModuleName: "DentSociaMobile",
-      in: window,
-      launchOptions: launchOptions
-    )
-
+    // Window creation + startReactNative moved to SceneDelegate (see UIApplicationSceneManifest
+    // in Info.plist) — the factory built here is just handed to whichever scene connects.
     return true
   }
 }
