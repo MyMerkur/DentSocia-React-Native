@@ -1,7 +1,16 @@
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { MICRO_COMPETENCY_TAGS, type MicroCompetencyTag } from "@dentsocia/shared-constants";
-import { radii, spacing, typography } from "@dentsocia/ui-tokens";
-import { useTheme } from "../store/useThemeStore";
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import {
+  MICRO_COMPETENCY_TAGS,
+  type MicroCompetencyTag,
+} from '@dentsocia/shared-constants';
+import { radii, spacing, typography } from '@dentsocia/ui-tokens';
+import { useTheme } from '../store/useThemeStore';
 
 const MAX_TAGS = 8;
 
@@ -26,8 +35,12 @@ export function TagPicker({ selected, onChange }: TagPickerProps) {
 
   return (
     <View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-        {MICRO_COMPETENCY_TAGS.map((tag) => {
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.row}
+      >
+        {MICRO_COMPETENCY_TAGS.map(tag => {
           const isSelected = selected.includes(tag);
           return (
             <TouchableOpacity
@@ -35,7 +48,10 @@ export function TagPicker({ selected, onChange }: TagPickerProps) {
               style={[
                 styles.chip,
                 { borderColor: colors.border, backgroundColor: colors.surface },
-                isSelected && { borderColor: colors.accentGold, backgroundColor: colors.surfaceElevated },
+                isSelected && {
+                  borderColor: colors.accentGold,
+                  backgroundColor: colors.iceBg,
+                },
               ]}
               onPress={() => toggleTag(tag)}
             >
@@ -43,7 +59,10 @@ export function TagPicker({ selected, onChange }: TagPickerProps) {
                 style={[
                   styles.chipText,
                   { color: colors.textSecondary },
-                  isSelected && { color: colors.accentGold, fontWeight: typography.weights.semibold },
+                  isSelected && {
+                    color: colors.accentGold,
+                    fontWeight: typography.weights.semibold,
+                  },
                 ]}
               >
                 {tag}
@@ -61,15 +80,15 @@ export function TagPicker({ selected, onChange }: TagPickerProps) {
 
 const styles = StyleSheet.create({
   row: {
-    flexDirection: "row",
+    flexDirection: 'row',
     gap: spacing.xs,
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.sm,
   },
   chip: {
-    borderRadius: radii.pill,
+    borderRadius: radii.sm,
     borderWidth: 1,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.sm,
   },
   chipText: {
     fontSize: typography.sizes.sm,

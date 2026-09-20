@@ -1,20 +1,30 @@
-import { useCallback, useEffect, useState } from "react";
-import { FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { Briefcase } from "lucide-react-native";
-import { getApiErrorMessage } from "@dentsocia/api-client";
-import { spacing, typographyPresets } from "@dentsocia/ui-tokens";
-import { applyToJob, getJobs, type JobItem } from "../../../services/jobApi";
-import { ApplyModal } from "./ApplyModal";
-import { OrgProfileModal } from "../../orgs/components/OrgProfileModal";
-import { useTheme } from "../../../store/useThemeStore";
-import { Card } from "../../../components/Card";
-import { Badge } from "../../../components/Badge";
-import { Button } from "../../../components/Button";
-import { EmptyState } from "../../../components/EmptyState";
-import { SkeletonRow } from "../../../components/Skeleton";
+import { ModalShell } from '../../../components/ModalShell';
+import { JobDetailPage } from './JobDetailPage';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  FlatList,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { Briefcase } from 'lucide-react-native';
+import { getApiErrorMessage } from '@dentsocia/api-client';
+import { spacing, typographyPresets } from '@dentsocia/ui-tokens';
+import { applyToJob, getJobs, type JobItem } from '../../../services/jobApi';
+import { ApplyModal } from './ApplyModal';
+import { OrgProfileModal } from '../../orgs/components/OrgProfileModal';
+import { useTheme } from '../../../store/useThemeStore';
+import { Card } from '../../../components/Card';
+import { Badge } from '../../../components/Badge';
+import { Button } from '../../../components/Button';
+import { EmptyState } from '../../../components/EmptyState';
+import { SkeletonRow } from '../../../components/Skeleton';
 
 export function JobListTab() {
   const { colors } = useTheme();
+  const [detailTarget, setDetailTarget] = useState<JobItem | null>(null);
   const [jobs, setJobs] = useState<JobItem[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -33,7 +43,7 @@ export function JobListTab() {
       setJobs(page.jobs);
       setNextCursor(page.nextCursor);
     } catch (err) {
-      setError(getApiErrorMessage(err, "İlanlar yüklenemedi"));
+      setError(getApiErrorMessage(err, 'İlanlar yüklenemedi'));
     } finally {
       setLoading(false);
     }
@@ -94,56 +104,95 @@ export function JobListTab() {
     <>
       <FlatList
         data={jobs}
-        keyExtractor={(item) => item.id}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.accentGold} />}
+        keyExtractor={item => item.id}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={colors.accentGold}
+          />
+        }
         onEndReachedThreshold={0.4}
         onEndReached={handleLoadMore}
         ListEmptyComponent={
           <View style={styles.centered}>
             {error ? (
-              <Text style={[styles.errorText, { color: colors.danger }]}>{error}</Text>
+              <Text style={[styles.errorText, { color: colors.danger }]}>
+                {error}
+              </Text>
             ) : (
-              <EmptyState icon={Briefcase} title="Şu anda açık ilan yok" description="Yeni ilanlar yayınlandığında burada göreceksin." />
+              <EmptyState
+                icon={Briefcase}
+                title="Şu anda açık ilan yok"
+                description="Yeni ilanlar yayınlandığında burada göreceksin."
+              />
             )}
           </View>
         }
         ListFooterComponent={loadingMore ? <SkeletonRow /> : null}
         renderItem={({ item }) => {
-          const alreadyApplied = appliedIds.has(item.id);
           return (
             <Card style={styles.card}>
               <TouchableOpacity onPress={() => setOrgTarget(item.employer.id)}>
-                <Text style={[styles.employerName, { color: colors.textSecondary }]}>{item.employer.displayName}</Text>
+                <Text
+                  style={[styles.employerName, { color: colors.textSecondary }]}
+                >
+                  {item.employer.displayName}
+                </Text>
               </TouchableOpacity>
-              <Text style={[styles.title, { color: colors.textPrimary }]}>{item.title}</Text>
+              <Text style={[styles.title, { color: colors.textPrimary }]}>
+                {item.title}
+              </Text>
               {item.location ? (
-                <Text style={[styles.location, { color: colors.textSecondary }]}>{item.location}</Text>
+                <Text
+                  style={[styles.location, { color: colors.textSecondary }]}
+                >
+                  {item.location}
+                </Text>
               ) : null}
               {item.description ? (
-                <Text style={[styles.description, { color: colors.textSecondary }]} numberOfLines={3}>
+                <Text
+                  style={[styles.description, { color: colors.textSecondary }]}
+                  numberOfLines={3}
+                >
                   {item.description}
                 </Text>
               ) : null}
               <View style={styles.tagRow}>
                 {item.isTransparent ? (
-                  <Badge
-                    label={item.salaryMin && item.salaryMax ? `${item.salaryMin}–${item.salaryMax} ${item.salaryType ?? ""}` : "Şeffaf ilan"}
-                    variant="gold"
-                  />
+                  <Text style={[styles.salary, { color: colors.textPrimary }]}>
+                    {item.salaryMin && item.salaryMax
+                      ? `₺${item.salaryMin.toLocaleString(
+                          'tr-TR',
+                        )}–${item.salaryMax.toLocaleString('tr-TR')}`
+                      : 'Şeffaf ilan'}
+                  </Text>
                 ) : (
-                  <Text style={[styles.unspecifiedSalary, { color: colors.textTertiary }]}>Maaş belirtilmemiş</Text>
+                  <Text
+                    style={[
+                      styles.unspecifiedSalary,
+                      { color: colors.textTertiary },
+                    ]}
+                  >
+                    Maaş belirtilmemiş
+                  </Text>
                 )}
-                {item.branch ? <Badge label={item.branch} variant="neutral" /> : null}
-                {item.workType ? <Badge label={item.workType} variant="neutral" /> : null}
-                {item.hasSgk ? <Badge label="SGK var" variant="success" /> : null}
-                {item.specialties.map((tag) => (
+                {item.branch ? (
+                  <Badge label={item.branch} variant="neutral" />
+                ) : null}
+                {item.workType ? (
+                  <Badge label={item.workType} variant="neutral" />
+                ) : null}
+                {item.hasSgk ? (
+                  <Badge label="SGK var" variant="success" />
+                ) : null}
+                {item.specialties.map(tag => (
                   <Badge key={tag} label={tag} variant="neutral" />
                 ))}
               </View>
               <Button
-                label={alreadyApplied ? "Başvuruldu" : "Başvur"}
-                onPress={() => setApplyTarget(item)}
-                disabled={alreadyApplied}
+                label="İlanı incele →"
+                onPress={() => setDetailTarget(item)}
                 fullWidth
                 style={styles.applyButton}
               />
@@ -151,26 +200,60 @@ export function JobListTab() {
           );
         }}
       />
+      <ModalShell
+        visible={!!detailTarget}
+        onClose={() => setDetailTarget(null)}
+      >
+        <Button
+          label="← İlanlar"
+          variant="ghost"
+          onPress={() => setDetailTarget(null)}
+        />
+        {detailTarget ? (
+          <JobDetailPage
+            job={detailTarget}
+            applied={appliedIds.has(detailTarget.id)}
+            onApply={() => {
+              setApplyTarget(detailTarget);
+              setDetailTarget(null);
+            }}
+            onEmployer={() => {
+              setOrgTarget(detailTarget.employer.id);
+              setDetailTarget(null);
+            }}
+          />
+        ) : null}
+      </ModalShell>
       <ApplyModal
         visible={applyTarget !== null}
-        jobTitle={applyTarget?.title ?? ""}
+        jobTitle={applyTarget?.title ?? ''}
         onClose={() => setApplyTarget(null)}
         onSubmit={handleApply}
       />
-      <OrgProfileModal visible={orgTarget !== null} orgUserId={orgTarget} onClose={() => setOrgTarget(null)} />
+      <OrgProfileModal
+        visible={orgTarget !== null}
+        orgUserId={orgTarget}
+        onClose={() => setOrgTarget(null)}
+      />
     </>
   );
 }
 
 const styles = StyleSheet.create({
+  salary: {
+    fontSize: 22,
+    fontWeight: '700',
+    width: '100%',
+    marginVertical: 10,
+  },
   skeletonList: {
     padding: spacing.md,
     gap: spacing.md,
   },
   centered: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingTop: spacing.xxl,
     paddingHorizontal: spacing.md,
   },
@@ -184,22 +267,28 @@ const styles = StyleSheet.create({
   employerName: {
     ...typographyPresets.bodySmall,
     marginBottom: spacing.xs,
+    fontFamily: 'Manrope-Bold',
   },
   title: {
     ...typographyPresets.h2,
+    fontFamily: 'Manrope-Bold',
   },
   location: {
     ...typographyPresets.bodySmall,
     marginTop: 2,
+    fontFamily: 'Manrope-Regular',
+    lineHeight: 22,
   },
   description: {
     ...typographyPresets.body,
     marginTop: spacing.xs,
+    fontFamily: 'Manrope-Regular',
+    lineHeight: 22,
   },
   tagRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
     gap: spacing.xs,
     marginTop: spacing.sm,
   },

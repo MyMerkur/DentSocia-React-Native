@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { MessageCircle } from "lucide-react-native";
-import { iconSizes, iconStrokeWidth, radii } from "@dentsocia/ui-tokens";
-import { useTheme } from "../../../store/useThemeStore";
-import { getUnreadThreadCount } from "../../../services/inboxApi";
-import { InboxModal } from "./InboxModal";
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { MessageCircle } from 'lucide-react-native';
+import { iconSizes, iconStrokeWidth, radii } from '@dentsocia/ui-tokens';
+import { useTheme } from '../../../store/useThemeStore';
+import { getUnreadThreadCount } from '../../../services/inboxApi';
+import { InboxModal } from './InboxModal';
 
 // Ana Sayfa header-right, next to NotificationsHeaderButton — replaces the old
 // persistent "Mesajlar" tab so the tab bar drops to 5 items and the raised
@@ -22,11 +22,26 @@ export function InboxHeaderButton() {
 
   return (
     <>
-      <TouchableOpacity style={styles.button} onPress={() => setVisible(true)} accessibilityLabel="Mesajlar">
-        <MessageCircle size={iconSizes.md} color={colors.textPrimary} strokeWidth={iconStrokeWidth} />
+      <TouchableOpacity
+        style={styles.button}
+        onPress={() => setVisible(true)}
+        accessibilityLabel="Mesajlar"
+      >
+        <MessageCircle
+          size={iconSizes.md}
+          color={colors.textPrimary}
+          strokeWidth={iconStrokeWidth}
+        />
         {unreadCount > 0 ? (
-          <View style={[styles.badge, { backgroundColor: colors.danger, borderColor: colors.surface }]}>
-            <Text style={styles.badgeText}>{unreadCount > 9 ? "9+" : unreadCount}</Text>
+          <View
+            style={[
+              styles.badge,
+              { backgroundColor: colors.danger, borderColor: colors.surface },
+            ]}
+          >
+            <Text style={styles.badgeText}>
+              {unreadCount > 9 ? '9+' : unreadCount}
+            </Text>
           </View>
         ) : null}
       </TouchableOpacity>
@@ -41,20 +56,20 @@ const styles = StyleSheet.create({
     padding: 6,
   },
   badge: {
-    position: "absolute",
+    position: 'absolute',
     top: 0,
     right: 0,
     minWidth: 16,
     height: 16,
-    borderRadius: radii.pill,
+    borderRadius: radii.sm,
     borderWidth: 1.5,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingHorizontal: 3,
   },
   badgeText: {
-    color: "#FFFFFF",
+    color: '#FFFFFF',
     fontSize: 9,
-    fontWeight: "700",
+    fontWeight: '700',
   },
 });

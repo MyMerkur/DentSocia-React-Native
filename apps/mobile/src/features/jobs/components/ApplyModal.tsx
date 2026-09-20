@@ -1,11 +1,11 @@
-import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { getApiErrorMessage } from "@dentsocia/api-client";
-import { spacing, typography } from "@dentsocia/ui-tokens";
-import { ModalShell } from "../../../components/ModalShell";
-import { Input } from "../../../components/Input";
-import { Button } from "../../../components/Button";
-import { useTheme } from "../../../store/useThemeStore";
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { getApiErrorMessage } from '@dentsocia/api-client';
+import { spacing, typography } from '@dentsocia/ui-tokens';
+import { ModalShell } from '../../../components/ModalShell';
+import { Input } from '../../../components/Input';
+import { Button } from '../../../components/Button';
+import { useTheme } from '../../../store/useThemeStore';
 
 interface ApplyModalProps {
   visible: boolean;
@@ -14,9 +14,14 @@ interface ApplyModalProps {
   onSubmit: (message?: string) => Promise<void>;
 }
 
-export function ApplyModal({ visible, jobTitle, onClose, onSubmit }: ApplyModalProps) {
+export function ApplyModal({
+  visible,
+  jobTitle,
+  onClose,
+  onSubmit,
+}: ApplyModalProps) {
   const { colors } = useTheme();
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,19 +41,34 @@ export function ApplyModal({ visible, jobTitle, onClose, onSubmit }: ApplyModalP
 
   return (
     <ModalShell visible={visible} onClose={onClose} variant="sheet">
-          <Text style={[styles.title, { color: colors.textPrimary }]}>{jobTitle}</Text>
-          <Input
-            style={styles.multiline}
-            placeholder="Kısa bir mesaj (opsiyonel)"
-            value={message}
-            onChangeText={setMessage}
-            multiline
-          />
-          {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
-          <View style={styles.buttonRow}>
-            <Button label="İptal" onPress={onClose} disabled={submitting} variant="secondary" style={styles.flexButton} />
-            <Button label="Başvur" onPress={handleSubmit} loading={submitting} style={styles.flexButton} />
-          </View>
+      <Text style={[styles.title, { color: colors.textPrimary }]}>
+        {jobTitle}
+      </Text>
+      <Input
+        style={styles.multiline}
+        placeholder="Kısa bir mesaj (opsiyonel)"
+        value={message}
+        onChangeText={setMessage}
+        multiline
+      />
+      {error ? (
+        <Text style={[styles.error, { color: colors.danger }]}>{error}</Text>
+      ) : null}
+      <View style={styles.buttonRow}>
+        <Button
+          label="İptal"
+          onPress={onClose}
+          disabled={submitting}
+          variant="secondary"
+          style={styles.flexButton}
+        />
+        <Button
+          label="Başvur"
+          onPress={handleSubmit}
+          loading={submitting}
+          style={styles.flexButton}
+        />
+      </View>
     </ModalShell>
   );
 }
@@ -58,16 +78,17 @@ const styles = StyleSheet.create({
     fontSize: typography.sizes.md,
     fontWeight: typography.weights.semibold,
     marginBottom: spacing.md,
+    fontFamily: 'Manrope-Bold',
   },
   multiline: {
     minHeight: 80,
-    textAlignVertical: "top",
+    textAlignVertical: 'top',
   },
   error: {
     marginTop: spacing.sm,
   },
   buttonRow: {
-    flexDirection: "row",
+    flexDirection: 'row',
     gap: spacing.sm,
     marginTop: spacing.md,
   },

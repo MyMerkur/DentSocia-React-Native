@@ -1,18 +1,23 @@
-import { useEffect, useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { WebView } from "react-native-webview";
-import { getApiErrorMessage } from "@dentsocia/api-client";
-import { spacing, typography } from "@dentsocia/ui-tokens";
-import { useTheme } from "../../../store/useThemeStore";
-import { Button } from "../../../components/Button";
-import { BrandSpinner } from "../../../components/BrandSpinner";
-import { getConnectAuthorizeUrl, getInstagramStatus } from "../../../services/instagramApi";
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { WebView } from 'react-native-webview';
+import { getApiErrorMessage } from '@dentsocia/api-client';
+import { spacing, typography } from '@dentsocia/ui-tokens';
+import { useTheme } from '../../../store/useThemeStore';
+import { Button } from '../../../components/Button';
+import { BrandSpinner } from '../../../components/BrandSpinner';
+import {
+  getConnectAuthorizeUrl,
+  getInstagramStatus,
+} from '../../../services/instagramApi';
 
 interface InstagramConnectWebViewProps {
-  onDone: (result: "success" | "cancelled") => void;
+  onDone: (result: 'success' | 'cancelled') => void;
 }
 
-export function InstagramConnectWebView({ onDone }: InstagramConnectWebViewProps) {
+export function InstagramConnectWebView({
+  onDone,
+}: InstagramConnectWebViewProps) {
   const { colors } = useTheme();
   const confirmingTextStyle = { color: colors.textSecondary };
   const errorStyle = { color: colors.danger };
@@ -25,7 +30,9 @@ export function InstagramConnectWebView({ onDone }: InstagramConnectWebViewProps
   useEffect(() => {
     getConnectAuthorizeUrl()
       .then(setAuthorizeUrl)
-      .catch((err) => setError(getApiErrorMessage(err, "Instagram bağlantısı başlatılamadı")))
+      .catch(err =>
+        setError(getApiErrorMessage(err, 'Instagram bağlantısı başlatılamadı')),
+      )
       .finally(() => setLoading(false));
   }, []);
 
@@ -57,7 +64,11 @@ export function InstagramConnectWebView({ onDone }: InstagramConnectWebViewProps
     return (
       <View style={styles.centered}>
         <Text style={[styles.error, errorStyle]}>{error}</Text>
-        <Button label="Kapat" onPress={() => onDone("cancelled")} style={styles.actionButton} />
+        <Button
+          label="Kapat"
+          onPress={() => onDone('cancelled')}
+          style={styles.actionButton}
+        />
       </View>
     );
   }
@@ -66,7 +77,9 @@ export function InstagramConnectWebView({ onDone }: InstagramConnectWebViewProps
     return (
       <View style={styles.centered}>
         <BrandSpinner />
-        <Text style={[styles.confirmingText, confirmingTextStyle]}>Bağlantı doğrulanıyor…</Text>
+        <Text style={[styles.confirmingText, confirmingTextStyle]}>
+          Bağlantı doğrulanıyor…
+        </Text>
       </View>
     );
   }
@@ -79,13 +92,16 @@ export function InstagramConnectWebView({ onDone }: InstagramConnectWebViewProps
     <View style={styles.webviewContainer}>
       <WebView
         source={{ uri: authorizeUrl }}
-        onNavigationStateChange={(navState) => {
-          if (navState.url.includes("/instagram/oauth/callback")) {
+        onNavigationStateChange={navState => {
+          if (navState.url.includes('/instagram/oauth/callback')) {
             confirmConnection();
           }
         }}
       />
-      <TouchableOpacity style={styles.cancelLink} onPress={() => onDone("cancelled")}>
+      <TouchableOpacity
+        style={styles.cancelLink}
+        onPress={() => onDone('cancelled')}
+      >
         <Text style={[styles.cancelLinkText, cancelLinkTextStyle]}>Vazgeç</Text>
       </TouchableOpacity>
     </View>
@@ -95,8 +111,8 @@ export function InstagramConnectWebView({ onDone }: InstagramConnectWebViewProps
 const styles = StyleSheet.create({
   centered: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingVertical: spacing.xl,
   },
   actionButton: {
@@ -108,13 +124,14 @@ const styles = StyleSheet.create({
   },
   error: {
     marginBottom: spacing.sm,
-    textAlign: "center",
+    textAlign: 'center',
   },
   webviewContainer: {
-    height: 480,
+    flex: 1,
+    minHeight: 280,
   },
   cancelLink: {
-    alignItems: "center",
+    alignItems: 'center',
     marginVertical: spacing.md,
   },
   cancelLinkText: {

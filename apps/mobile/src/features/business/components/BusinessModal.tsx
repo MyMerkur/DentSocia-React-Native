@@ -1,42 +1,52 @@
-import { useEffect, useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View, type ViewStyle } from "react-native";
-import { getApiErrorMessage } from "@dentsocia/api-client";
-import { radii, spacing, typography } from "@dentsocia/ui-tokens";
-import { useTheme } from "../../../store/useThemeStore";
-import { ModalShell } from "../../../components/ModalShell";
-import { Button } from "../../../components/Button";
-import { BrandSpinner } from "../../../components/BrandSpinner";
-import { getJobCreditBalance } from "../../../services/jobCreditApi";
-import { getSniperCreditBalance } from "../../../services/sniperApi";
-import { getSubscriptionStatus, cancelSubscription, type SubscriptionSummary } from "../../../services/subscriptionApi";
+import { useEffect, useState } from 'react';
+import {
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  type ViewStyle,
+} from 'react-native';
+import { getApiErrorMessage } from '@dentsocia/api-client';
+import { radii, spacing, typography } from '@dentsocia/ui-tokens';
+import { useTheme } from '../../../store/useThemeStore';
+import { ModalShell } from '../../../components/ModalShell';
+import { Button } from '../../../components/Button';
+import { BrandSpinner } from '../../../components/BrandSpinner';
+import { getJobCreditBalance } from '../../../services/jobCreditApi';
+import { getSniperCreditBalance } from '../../../services/sniperApi';
+import {
+  getSubscriptionStatus,
+  cancelSubscription,
+  type SubscriptionSummary,
+} from '../../../services/subscriptionApi';
 import {
   listAffiliationRequests,
   approveAffiliationRequest,
   rejectAffiliationRequest,
   type PendingAffiliationRequest,
-} from "../../../services/orgApi";
-import { useAuthStore } from "../../../store/useAuthStore";
-import { CheckoutWebView } from "../../subscription/components/CheckoutWebView";
-import { JobCreditCheckoutWebView } from "./JobCreditCheckoutWebView";
-import { SniperCreditCheckoutWebView } from "./SniperCreditCheckoutWebView";
-import { SniperSearchModal } from "./SniperSearchModal";
+} from '../../../services/orgApi';
+import { useAuthStore } from '../../../store/useAuthStore';
+import { CheckoutWebView } from '../../subscription/components/CheckoutWebView';
+import { JobCreditCheckoutWebView } from './JobCreditCheckoutWebView';
+import { SniperCreditCheckoutWebView } from './SniperCreditCheckoutWebView';
+import { SniperSearchModal } from './SniperSearchModal';
 
 interface BusinessModalProps {
   visible: boolean;
   onClose: () => void;
 }
 
-const SHEET_HEIGHT: ViewStyle = { maxHeight: "85%" };
+const SHEET_HEIGHT: ViewStyle = { maxHeight: '85%' };
 
-const PLAN_CODE = "clinic_premium_monthly";
+const PLAN_CODE = 'clinic_premium_monthly';
 
-const STATUS_LABELS: Record<SubscriptionSummary["status"], string> = {
-  none: "Aboneliğiniz yok",
-  pending_checkout: "Ödeme bekleniyor",
-  active: "Aktif",
-  past_due: "Ödeme sorunu",
-  canceled: "İptal edildi",
-  expired: "Süresi doldu",
+const STATUS_LABELS: Record<SubscriptionSummary['status'], string> = {
+  none: 'Aboneliğiniz yok',
+  pending_checkout: 'Ödeme bekleniyor',
+  active: 'Aktif',
+  past_due: 'Ödeme sorunu',
+  canceled: 'İptal edildi',
+  expired: 'Süresi doldu',
 };
 
 export function BusinessModal({ visible, onClose }: BusinessModalProps) {
@@ -47,13 +57,19 @@ export function BusinessModal({ visible, onClose }: BusinessModalProps) {
   const [loading, setLoading] = useState(false);
   const [canceling, setCanceling] = useState(false);
   const [creditCheckoutVisible, setCreditCheckoutVisible] = useState(false);
-  const [sniperCreditCheckoutVisible, setSniperCreditCheckoutVisible] = useState(false);
+  const [sniperCreditCheckoutVisible, setSniperCreditCheckoutVisible] =
+    useState(false);
   const [sniperSearchVisible, setSniperSearchVisible] = useState(false);
-  const [subscriptionCheckoutVisible, setSubscriptionCheckoutVisible] = useState(false);
-  const [affiliationRequests, setAffiliationRequests] = useState<PendingAffiliationRequest[]>([]);
-  const [respondingRequestId, setRespondingRequestId] = useState<string | null>(null);
+  const [subscriptionCheckoutVisible, setSubscriptionCheckoutVisible] =
+    useState(false);
+  const [affiliationRequests, setAffiliationRequests] = useState<
+    PendingAffiliationRequest[]
+  >([]);
+  const [respondingRequestId, setRespondingRequestId] = useState<string | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
-  const orgId = useAuthStore((state) => state.user?.id);
+  const orgId = useAuthStore(state => state.user?.id);
 
   useEffect(() => {
     if (!visible) {
@@ -156,130 +172,219 @@ export function BusinessModal({ visible, onClose }: BusinessModalProps) {
 
   return (
     <>
-      <ModalShell visible={visible} onClose={onClose} variant="sheet" contentStyle={SHEET_HEIGHT}>
-          <View style={styles.header}>
-            <Text style={[styles.title, { color: colors.textPrimary }]}>💼 İşletme</Text>
-            <TouchableOpacity onPress={onClose}>
-              <Text style={[styles.closeText, { color: colors.accentGold }]}>Kapat</Text>
-            </TouchableOpacity>
+      <ModalShell
+        visible={visible}
+        onClose={onClose}
+        variant="sheet"
+        contentStyle={SHEET_HEIGHT}
+      >
+        <View style={styles.header}>
+          <Text style={[styles.title, { color: colors.textPrimary }]}>
+            💼 İşletme
+          </Text>
+          <TouchableOpacity onPress={onClose}>
+            <Text style={[styles.closeText, { color: colors.accentGold }]}>
+              ← Geri
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {creditCheckoutVisible ? (
+          <JobCreditCheckoutWebView
+            startingBalance={balance ?? 0}
+            onDone={handleCreditCheckoutDone}
+          />
+        ) : sniperCreditCheckoutVisible ? (
+          <SniperCreditCheckoutWebView
+            startingBalance={sniperBalance ?? 0}
+            onDone={handleSniperCreditCheckoutDone}
+          />
+        ) : subscriptionCheckoutVisible ? (
+          <CheckoutWebView
+            planCode={PLAN_CODE}
+            onDone={handleSubscriptionCheckoutDone}
+          />
+        ) : loading ? (
+          <View style={styles.loader}>
+            <BrandSpinner />
           </View>
-
-          {creditCheckoutVisible ? (
-            <JobCreditCheckoutWebView startingBalance={balance ?? 0} onDone={handleCreditCheckoutDone} />
-          ) : sniperCreditCheckoutVisible ? (
-            <SniperCreditCheckoutWebView startingBalance={sniperBalance ?? 0} onDone={handleSniperCreditCheckoutDone} />
-          ) : subscriptionCheckoutVisible ? (
-            <CheckoutWebView planCode={PLAN_CODE} onDone={handleSubscriptionCheckoutDone} />
-          ) : loading ? (
-            <View style={styles.loader}>
-              <BrandSpinner />
-            </View>
-          ) : (
-            <View style={styles.content}>
-              {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
-
-              <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Aidiyet İstekleri</Text>
-              {affiliationRequests.length === 0 ? (
-                <Text style={[styles.balanceText, { color: colors.textSecondary }]}>Bekleyen istek yok.</Text>
-              ) : (
-                affiliationRequests.map((request) => (
-                  <View
-                    key={request.id}
-                    style={[styles.affiliationRequestRow, { borderBottomColor: colors.border }]}
-                  >
-                    <Text style={[styles.affiliationRequestName, { color: colors.textPrimary }]}>
-                      {request.applicant.displayName}
-                    </Text>
-                    <View style={styles.affiliationRequestActions}>
-                      <Button
-                        label="Onayla"
-                        size="sm"
-                        onPress={() => handleApproveAffiliation(request.id)}
-                        disabled={respondingRequestId === request.id}
-                      />
-                      <Button
-                        label="Reddet"
-                        size="sm"
-                        variant="danger"
-                        onPress={() => handleRejectAffiliation(request.id)}
-                        disabled={respondingRequestId === request.id}
-                      />
-                    </View>
-                  </View>
-                ))
-              )}
-
-              <Text style={[styles.sectionTitle, styles.sectionSpacing, { color: colors.textPrimary }]}>
-                İlan Kredisi
+        ) : (
+          <View style={styles.content}>
+            {error ? (
+              <Text style={[styles.error, { color: colors.danger }]}>
+                {error}
               </Text>
-              <Text style={[styles.balanceText, { color: colors.textSecondary }]}>Bakiye: {balance ?? 0} kredi</Text>
-              <Button label="1 Kredi Satın Al" onPress={() => setCreditCheckoutVisible(true)} fullWidth />
+            ) : null}
 
-              <Text style={[styles.sectionTitle, styles.sectionSpacing, { color: colors.textPrimary }]}>
-                Keskin Nişancı Kredisi
-              </Text>
-              <Text style={[styles.balanceText, { color: colors.textSecondary }]}>
-                Bakiye: {sniperBalance ?? 0} kredi
-              </Text>
-              <Button label="1 Kredi Satın Al" onPress={() => setSniperCreditCheckoutVisible(true)} fullWidth />
-              <TouchableOpacity
-                style={[styles.secondaryButton, { borderColor: colors.accentGold }]}
-                onPress={() => setSniperSearchVisible(true)}
+            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+              Aidiyet İstekleri
+            </Text>
+            {affiliationRequests.length === 0 ? (
+              <Text
+                style={[styles.balanceText, { color: colors.textSecondary }]}
               >
-                <Text style={[styles.secondaryButtonText, { color: colors.accentGold }]}>Aday Ara</Text>
-              </TouchableOpacity>
-
-              <Text style={[styles.sectionTitle, styles.sectionSpacing, { color: colors.textPrimary }]}>
-                Premium Abonelik
+                Bekleyen istek yok.
               </Text>
-              {summary ? (
-                <>
-                  <Text style={[styles.statusLabel, { color: colors.textPrimary }]}>
-                    {STATUS_LABELS[summary.status]}
+            ) : (
+              affiliationRequests.map(request => (
+                <View
+                  key={request.id}
+                  style={[
+                    styles.affiliationRequestRow,
+                    { borderBottomColor: colors.border },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.affiliationRequestName,
+                      { color: colors.textPrimary },
+                    ]}
+                  >
+                    {request.applicant.displayName}
                   </Text>
-                  {summary.status === "active" && summary.currentPeriodEnd ? (
-                    <Text style={[styles.periodText, { color: colors.textSecondary }]}>
-                      Yenilenme tarihi: {new Date(summary.currentPeriodEnd).toLocaleDateString("tr-TR")}
-                    </Text>
-                  ) : null}
-                  {summary.status === "active" ? (
+                  <View style={styles.affiliationRequestActions}>
                     <Button
-                      label="İptal Et"
-                      variant="danger"
-                      onPress={handleCancelSubscription}
-                      loading={canceling}
-                      fullWidth
-                      style={styles.dangerButtonSpacing}
+                      label="Onayla"
+                      size="sm"
+                      onPress={() => handleApproveAffiliation(request.id)}
+                      disabled={respondingRequestId === request.id}
                     />
-                  ) : (
-                    <Button label="Premium Abone Ol" onPress={() => setSubscriptionCheckoutVisible(true)} fullWidth />
-                  )}
-                </>
-              ) : null}
-            </View>
-          )}
+                    <Button
+                      label="Reddet"
+                      size="sm"
+                      variant="danger"
+                      onPress={() => handleRejectAffiliation(request.id)}
+                      disabled={respondingRequestId === request.id}
+                    />
+                  </View>
+                </View>
+              ))
+            )}
+
+            <Text
+              style={[
+                styles.sectionTitle,
+                styles.sectionSpacing,
+                { color: colors.textPrimary },
+              ]}
+            >
+              İlan Kredisi
+            </Text>
+            <Text style={[styles.balanceText, { color: colors.textSecondary }]}>
+              Bakiye: {balance ?? 0} kredi
+            </Text>
+            <Button
+              label="1 Kredi Satın Al"
+              onPress={() => setCreditCheckoutVisible(true)}
+              fullWidth
+            />
+
+            <Text
+              style={[
+                styles.sectionTitle,
+                styles.sectionSpacing,
+                { color: colors.textPrimary },
+              ]}
+            >
+              Keskin Nişancı Kredisi
+            </Text>
+            <Text style={[styles.balanceText, { color: colors.textSecondary }]}>
+              Bakiye: {sniperBalance ?? 0} kredi
+            </Text>
+            <Button
+              label="1 Kredi Satın Al"
+              onPress={() => setSniperCreditCheckoutVisible(true)}
+              fullWidth
+            />
+            <TouchableOpacity
+              style={[
+                styles.secondaryButton,
+                { borderColor: colors.accentGold },
+              ]}
+              onPress={() => setSniperSearchVisible(true)}
+            >
+              <Text
+                style={[
+                  styles.secondaryButtonText,
+                  { color: colors.accentGold },
+                ]}
+              >
+                Aday Ara
+              </Text>
+            </TouchableOpacity>
+
+            <Text
+              style={[
+                styles.sectionTitle,
+                styles.sectionSpacing,
+                { color: colors.textPrimary },
+              ]}
+            >
+              Premium Abonelik
+            </Text>
+            {summary ? (
+              <>
+                <Text
+                  style={[styles.statusLabel, { color: colors.textPrimary }]}
+                >
+                  {STATUS_LABELS[summary.status]}
+                </Text>
+                {summary.status === 'active' && summary.currentPeriodEnd ? (
+                  <Text
+                    style={[styles.periodText, { color: colors.textSecondary }]}
+                  >
+                    Yenilenme tarihi:{' '}
+                    {new Date(summary.currentPeriodEnd).toLocaleDateString(
+                      'tr-TR',
+                    )}
+                  </Text>
+                ) : null}
+                {summary.status === 'active' ? (
+                  <Button
+                    label="İptal Et"
+                    variant="danger"
+                    onPress={handleCancelSubscription}
+                    loading={canceling}
+                    fullWidth
+                    style={styles.dangerButtonSpacing}
+                  />
+                ) : (
+                  <Button
+                    label="Premium Abone Ol"
+                    onPress={() => setSubscriptionCheckoutVisible(true)}
+                    fullWidth
+                  />
+                )}
+              </>
+            ) : null}
+          </View>
+        )}
       </ModalShell>
-      <SniperSearchModal visible={sniperSearchVisible} onClose={() => setSniperSearchVisible(false)} />
+      <SniperSearchModal
+        visible={sniperSearchVisible}
+        onClose={() => setSniperSearchVisible(false)}
+      />
     </>
   );
 }
 
 const styles = StyleSheet.create({
   header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     marginBottom: spacing.md,
   },
   title: {
     fontSize: typography.sizes.md,
     fontWeight: typography.weights.semibold,
+    fontFamily: 'Manrope-Bold',
   },
   closeText: {
     fontSize: typography.sizes.sm,
   },
   loader: {
-    alignItems: "center",
+    alignItems: 'center',
     marginVertical: spacing.xl,
   },
   content: {
@@ -292,12 +397,14 @@ const styles = StyleSheet.create({
     fontSize: typography.sizes.md,
     fontWeight: typography.weights.semibold,
     marginBottom: spacing.xs,
+    fontFamily: 'Manrope-Bold',
   },
   sectionSpacing: {
     marginTop: spacing.lg,
   },
   balanceText: {
-    fontSize: typography.sizes.sm,
+    fontSize: 28,
+    fontFamily: 'Manrope-Bold',
     marginBottom: spacing.sm,
   },
   statusLabel: {
@@ -308,11 +415,13 @@ const styles = StyleSheet.create({
   periodText: {
     fontSize: typography.sizes.sm,
     marginBottom: spacing.md,
+    fontFamily: 'Manrope-Regular',
+    lineHeight: 22,
   },
   secondaryButton: {
-    borderRadius: radii.pill,
+    borderRadius: radii.sm,
     paddingVertical: spacing.sm,
-    alignItems: "center",
+    alignItems: 'center',
     marginTop: spacing.sm,
     borderWidth: 1,
   },
@@ -324,9 +433,9 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   affiliationRequestRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     paddingVertical: spacing.sm,
     borderBottomWidth: 1,
   },
@@ -336,7 +445,7 @@ const styles = StyleSheet.create({
     marginRight: spacing.sm,
   },
   affiliationRequestActions: {
-    flexDirection: "row",
+    flexDirection: 'row',
     gap: spacing.xs,
   },
 });

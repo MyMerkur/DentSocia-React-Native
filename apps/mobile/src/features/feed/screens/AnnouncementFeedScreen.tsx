@@ -1,13 +1,17 @@
-import { useCallback, useEffect, useState } from "react";
-import { FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
-import { Megaphone } from "lucide-react-native";
-import { getApiErrorMessage } from "@dentsocia/api-client";
-import { spacing, typographyPresets } from "@dentsocia/ui-tokens";
-import { useTheme } from "../../../store/useThemeStore";
-import { Card } from "../../../components/Card";
-import { EmptyState } from "../../../components/EmptyState";
-import { Skeleton } from "../../../components/Skeleton";
-import { getAnnouncements, type AnnouncementItem } from "../../../services/announcementApi";
+import { DetailDisclosure } from '../../../components/DetailDisclosure';
+import { useCallback, useEffect, useState } from 'react';
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Megaphone } from 'lucide-react-native';
+import { getApiErrorMessage } from '@dentsocia/api-client';
+import { spacing, typographyPresets } from '@dentsocia/ui-tokens';
+import { useTheme } from '../../../store/useThemeStore';
+import { Card } from '../../../components/Card';
+import { EmptyState } from '../../../components/EmptyState';
+import { Skeleton } from '../../../components/Skeleton';
+import {
+  getAnnouncements,
+  type AnnouncementItem,
+} from '../../../services/announcementApi';
 
 // PRD v3 §9.4 — salt okunur duyuru akışı: FEATURE_FLAGS.socialFeed kapalıyken Ana Sayfa'nın
 // varsayılanı. Sistem olayları + admin içerikleri, yorum/beğeni/algoritma yok — bu yüzden
@@ -39,7 +43,7 @@ export function AnnouncementFeedScreen() {
       setAnnouncements(page.announcements);
       setNextCursor(page.nextCursor);
     } catch (err) {
-      setError(getApiErrorMessage(err, "Duyurular yüklenemedi"));
+      setError(getApiErrorMessage(err, 'Duyurular yüklenemedi'));
     } finally {
       setLoading(false);
     }
@@ -56,7 +60,7 @@ export function AnnouncementFeedScreen() {
       setAnnouncements(page.announcements);
       setNextCursor(page.nextCursor);
     } catch (err) {
-      setError(getApiErrorMessage(err, "Duyurular yüklenemedi"));
+      setError(getApiErrorMessage(err, 'Duyurular yüklenemedi'));
     } finally {
       setRefreshing(false);
     }
@@ -69,7 +73,7 @@ export function AnnouncementFeedScreen() {
     setLoadingMore(true);
     try {
       const page = await getAnnouncements(nextCursor);
-      setAnnouncements((current) => [...current, ...page.announcements]);
+      setAnnouncements(current => [...current, ...page.announcements]);
       setNextCursor(page.nextCursor);
     } catch {
       // Sessizce yut: kullanıcı listeyi kaydırmaya devam edebilsin, aşağı çekip yenileyerek tekrar deneyebilir
@@ -91,28 +95,55 @@ export function AnnouncementFeedScreen() {
     <FlatList
       style={[styles.container, { backgroundColor: colors.background }]}
       data={announcements}
-      keyExtractor={(item) => item.id}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.accentGold} />}
+      keyExtractor={item => item.id}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={handleRefresh}
+          tintColor={colors.accentGold}
+        />
+      }
       onEndReachedThreshold={0.4}
       onEndReached={handleLoadMore}
       ListEmptyComponent={
         <View style={styles.centered}>
           {error ? (
-            <Text style={[styles.errorText, { color: colors.danger }]}>{error}</Text>
+            <Text style={[styles.errorText, { color: colors.danger }]}>
+              {error}
+            </Text>
           ) : (
-            <EmptyState icon={Megaphone} title="Henüz duyuru yok" description="Yeni duyurular burada görünecek." />
+            <EmptyState
+              icon={Megaphone}
+              title="Henüz duyuru yok"
+              description="Yeni duyurular burada görünecek."
+            />
           )}
         </View>
       }
-      ListFooterComponent={loadingMore ? <Skeleton height={80} style={styles.footerSkeleton} /> : null}
+      ListFooterComponent={
+        loadingMore ? (
+          <Skeleton height={80} style={styles.footerSkeleton} />
+        ) : null
+      }
       renderItem={({ item }) => (
-        <Card style={styles.card}>
-          <Text style={[styles.title, { color: colors.textPrimary }]}>{item.title}</Text>
-          <Text style={[styles.body, { color: colors.textSecondary }]}>{item.body}</Text>
-          <Text style={[styles.date, { color: colors.textTertiary }]}>
-            {new Date(item.createdAt).toLocaleDateString("tr-TR")}
-          </Text>
-        </Card>
+        <DetailDisclosure
+          screenId="B02D"
+          title={item.title}
+          subtitle={new Date(item.createdAt).toLocaleDateString('tr-TR')}
+          error={error}
+        >
+          <Card style={styles.card}>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>
+              {item.title}
+            </Text>
+            <Text style={[styles.body, { color: colors.textSecondary }]}>
+              {item.body}
+            </Text>
+            <Text style={[styles.date, { color: colors.textTertiary }]}>
+              {new Date(item.createdAt).toLocaleDateString('tr-TR')}
+            </Text>
+          </Card>
+        </DetailDisclosure>
       )}
     />
   );
@@ -124,8 +155,8 @@ const styles = StyleSheet.create({
   },
   centered: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingTop: spacing.xxl,
     paddingHorizontal: spacing.md,
   },
@@ -133,8 +164,11 @@ const styles = StyleSheet.create({
     ...typographyPresets.body,
   },
   card: {
-    margin: spacing.md,
-    marginBottom: 0,
+    margin: 0,
+    borderWidth: 0,
+    borderBottomWidth: 6,
+    borderRadius: 0,
+    padding: 20,
   },
   skeletonTitle: {
     marginBottom: spacing.sm,
@@ -149,9 +183,12 @@ const styles = StyleSheet.create({
   title: {
     ...typographyPresets.h2,
     marginBottom: spacing.xs,
+    fontFamily: 'Manrope-Bold',
   },
   body: {
     ...typographyPresets.body,
+    fontFamily: 'Manrope-Regular',
+    lineHeight: 22,
   },
   date: {
     ...typographyPresets.bodySmall,

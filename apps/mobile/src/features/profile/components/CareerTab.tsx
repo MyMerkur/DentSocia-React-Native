@@ -1,14 +1,25 @@
-import { useState } from "react";
-import { ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from "react-native";
-import { getApiErrorMessage } from "@dentsocia/api-client";
-import type { MicroCompetencyTag } from "@dentsocia/shared-constants";
-import { radii, spacing, typography } from "@dentsocia/ui-tokens";
-import { useTheme } from "../../../store/useThemeStore";
-import { Input } from "../../../components/Input";
-import { Button } from "../../../components/Button";
-import { Card } from "../../../components/Card";
-import { updateCareer, type ExperienceEntry, type UserProfile } from "../../../services/profileApi";
-import { TagPicker } from "../../../components/TagPicker";
+import { useState } from 'react';
+import {
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { getApiErrorMessage } from '@dentsocia/api-client';
+import type { MicroCompetencyTag } from '@dentsocia/shared-constants';
+import { radii, spacing, typography } from '@dentsocia/ui-tokens';
+import { useTheme } from '../../../store/useThemeStore';
+import { Input } from '../../../components/Input';
+import { Button } from '../../../components/Button';
+import { Card } from '../../../components/Card';
+import {
+  updateCareer,
+  type ExperienceEntry,
+  type UserProfile,
+} from '../../../services/profileApi';
+import { TagPicker } from '../../../components/TagPicker';
 
 interface CareerTabProps {
   profile: UserProfile;
@@ -24,15 +35,21 @@ export function CareerTab({ profile, onUpdated }: CareerTabProps) {
   const accentGoldTextStyle = { color: colors.accentGold };
   const [openToWork, setOpenToWork] = useState(profile.career.openToWork);
   const [hiddenSearch, setHiddenSearch] = useState(profile.career.hiddenSearch);
-  const [desiredPositions, setDesiredPositions] = useState<MicroCompetencyTag[]>(profile.career.desiredPositions);
+  const [desiredPositions, setDesiredPositions] = useState<
+    MicroCompetencyTag[]
+  >(profile.career.desiredPositions);
   const [experienceYears, setExperienceYears] = useState(
-    profile.career.experienceYears != null ? String(profile.career.experienceYears) : "",
+    profile.career.experienceYears != null
+      ? String(profile.career.experienceYears)
+      : '',
   );
-  const [experience, setExperience] = useState<ExperienceEntry[]>(profile.career.experience);
-  const [newTitle, setNewTitle] = useState("");
-  const [newWorkplace, setNewWorkplace] = useState("");
-  const [newStartYear, setNewStartYear] = useState("");
-  const [newEndYear, setNewEndYear] = useState("");
+  const [experience, setExperience] = useState<ExperienceEntry[]>(
+    profile.career.experience,
+  );
+  const [newTitle, setNewTitle] = useState('');
+  const [newWorkplace, setNewWorkplace] = useState('');
+  const [newStartYear, setNewStartYear] = useState('');
+  const [newEndYear, setNewEndYear] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -84,7 +101,9 @@ export function CareerTab({ profile, onUpdated }: CareerTabProps) {
       </View>
 
       <View style={styles.switchRow}>
-        <Text style={[styles.label, textPrimaryStyle]}>Gizli iş arama modu</Text>
+        <Text style={[styles.label, textPrimaryStyle]}>
+          Gizli iş arama modu
+        </Text>
         <Switch
           value={hiddenSearch}
           onValueChange={setHiddenSearch}
@@ -105,12 +124,18 @@ export function CareerTab({ profile, onUpdated }: CareerTabProps) {
 
       <Text style={[styles.label, textPrimaryStyle]}>İş deneyimi</Text>
       {experience.map((entry, index) => (
-        <Card key={`${entry.title}-${entry.startYear}-${index}`} style={styles.experienceRow}>
+        <Card
+          key={`${entry.title}-${entry.startYear}-${index}`}
+          style={styles.experienceRow}
+        >
           <View style={styles.experienceRowContent}>
             <View style={styles.experienceInfo}>
-              <Text style={[styles.experienceTitle, textPrimaryStyle]}>{entry.title}</Text>
+              <Text style={[styles.experienceTitle, textPrimaryStyle]}>
+                {entry.title}
+              </Text>
               <Text style={[styles.experienceSubtitle, textSecondaryStyle]}>
-                {entry.workplace} · {entry.startYear} - {entry.endYear ?? "devam ediyor"}
+                {entry.workplace} · {entry.startYear} -{' '}
+                {entry.endYear ?? 'devam ediyor'}
               </Text>
             </View>
             <TouchableOpacity onPress={() => handleRemoveExperience(index)}>
@@ -121,8 +146,18 @@ export function CareerTab({ profile, onUpdated }: CareerTabProps) {
       ))}
 
       <View style={styles.addForm}>
-        <Input style={styles.field} placeholder="Unvan" value={newTitle} onChangeText={setNewTitle} />
-        <Input style={styles.field} placeholder="İşyeri" value={newWorkplace} onChangeText={setNewWorkplace} />
+        <Input
+          style={styles.field}
+          placeholder="Unvan"
+          value={newTitle}
+          onChangeText={setNewTitle}
+        />
+        <Input
+          style={styles.field}
+          placeholder="İşyeri"
+          value={newWorkplace}
+          onChangeText={setNewWorkplace}
+        />
         <View style={styles.yearRow}>
           <Input
             style={[styles.field, styles.yearInput]}
@@ -139,14 +174,27 @@ export function CareerTab({ profile, onUpdated }: CareerTabProps) {
             onChangeText={setNewEndYear}
           />
         </View>
-        <TouchableOpacity style={[styles.addButton, addButtonBorderStyle]} onPress={handleAddExperience}>
-          <Text style={[styles.addButtonText, accentGoldTextStyle]}>Deneyim Ekle</Text>
+        <TouchableOpacity
+          style={[styles.addButton, addButtonBorderStyle]}
+          onPress={handleAddExperience}
+        >
+          <Text style={[styles.addButtonText, accentGoldTextStyle]}>
+            Deneyim Ekle
+          </Text>
         </TouchableOpacity>
       </View>
 
-      {error ? <Text style={[styles.error, dangerTextStyle]}>{error}</Text> : null}
+      {error ? (
+        <Text style={[styles.error, dangerTextStyle]}>{error}</Text>
+      ) : null}
 
-      <Button label="Kaydet" onPress={handleSave} loading={saving} fullWidth style={styles.saveButton} />
+      <Button
+        label="Kaydet"
+        onPress={handleSave}
+        loading={saving}
+        fullWidth
+        style={styles.saveButton}
+      />
     </ScrollView>
   );
 }
@@ -156,15 +204,16 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   switchRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     marginBottom: spacing.lg,
   },
   label: {
     fontSize: typography.sizes.sm,
     fontWeight: typography.weights.semibold,
     marginBottom: spacing.xs,
+    fontFamily: 'Manrope-Regular',
   },
   field: {
     marginBottom: spacing.md,
@@ -174,9 +223,9 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   experienceRowContent: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   experienceInfo: {
     flex: 1,
@@ -197,16 +246,16 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   yearRow: {
-    flexDirection: "row",
+    flexDirection: 'row',
     gap: spacing.sm,
   },
   yearInput: {
     flex: 1,
   },
   addButton: {
-    borderRadius: radii.pill,
+    borderRadius: radii.sm,
     paddingVertical: spacing.sm,
-    alignItems: "center",
+    alignItems: 'center',
     borderWidth: 1,
   },
   addButtonText: {
@@ -215,7 +264,7 @@ const styles = StyleSheet.create({
   },
   error: {
     marginTop: spacing.md,
-    textAlign: "center",
+    textAlign: 'center',
   },
   saveButton: {
     marginTop: spacing.lg,

@@ -1,31 +1,45 @@
-import { useState } from "react";
-import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { launchImageLibrary } from "react-native-image-picker";
-import { getApiErrorMessage, uploadFileToPresignedUrl } from "@dentsocia/api-client";
-import type { MicroCompetencyTag } from "@dentsocia/shared-constants";
-import { radii, spacing, typography } from "@dentsocia/ui-tokens";
-import { useTheme } from "../../../store/useThemeStore";
-import { BrandSpinner } from "../../../components/BrandSpinner";
+import { StepsIndicator } from '../../../components/StepsIndicator';
+import { ModalShell } from '../../../components/ModalShell';
+import { useState } from 'react';
+import {
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { launchImageLibrary } from 'react-native-image-picker';
+import {
+  getApiErrorMessage,
+  uploadFileToPresignedUrl,
+} from '@dentsocia/api-client';
+import type { MicroCompetencyTag } from '@dentsocia/shared-constants';
+import { radii, spacing, typography } from '@dentsocia/ui-tokens';
+import { useTheme } from '../../../store/useThemeStore';
+import { BrandSpinner } from '../../../components/BrandSpinner';
 import {
   createCase,
   requestImageUploadUrl,
   generateCaseDraft,
   type CaseImageInput,
   type CaseStage,
-} from "../../../services/caseApi";
-import { TagPicker } from "../../../components/TagPicker";
-import { Input } from "../../../components/Input";
-import { Button } from "../../../components/Button";
-import { Card } from "../../../components/Card";
-import { InstagramImportModal } from "../components/InstagramImportModal";
+} from '../../../services/caseApi';
+import { TagPicker } from '../../../components/TagPicker';
+import { Input } from '../../../components/Input';
+import { Button } from '../../../components/Button';
+import { Card } from '../../../components/Card';
+import { InstagramImportModal } from '../components/InstagramImportModal';
 
 const STAGES: { key: CaseStage; label: string }[] = [
-  { key: "before", label: "Öncesi" },
-  { key: "during", label: "Orta" },
-  { key: "after", label: "Sonrası" },
+  { key: 'before', label: 'Öncesi' },
+  { key: 'during', label: 'Orta' },
+  { key: 'after', label: 'Sonrası' },
 ];
 
 export function CreateCaseScreen() {
+  const [designStep, setDesignStep] = useState(0);
+  const [draftPageVisible, setDraftPageVisible] = useState(false);
   const { colors } = useTheme();
   const thumbnailStyle = { backgroundColor: colors.surfaceElevated };
   const removeBadgeStyle = { backgroundColor: colors.danger };
@@ -35,17 +49,21 @@ export function CreateCaseScreen() {
   const errorStyle = { color: colors.danger };
   const successStyle = { color: colors.success };
   const labelStyle = { color: colors.textPrimary };
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
   const [specialties, setSpecialties] = useState<MicroCompetencyTag[]>([]);
-  const [images, setImages] = useState<(CaseImageInput & { previewUri: string })[]>([]);
+  const [images, setImages] = useState<
+    (CaseImageInput & { previewUri: string })[]
+  >([]);
   const [uploadingStage, setUploadingStage] = useState<CaseStage | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  const [captionText, setCaptionText] = useState("");
-  const [draftSourceImages, setDraftSourceImages] = useState<(CaseImageInput & { previewUri: string })[]>([]);
+  const [captionText, setCaptionText] = useState('');
+  const [draftSourceImages, setDraftSourceImages] = useState<
+    (CaseImageInput & { previewUri: string })[]
+  >([]);
   const [uploadingDraftImage, setUploadingDraftImage] = useState(false);
   const [generatingDraft, setGeneratingDraft] = useState(false);
   const [draftError, setDraftError] = useState<string | null>(null);
@@ -169,101 +187,232 @@ export function CreateCaseScreen() {
   return (
     <>
       <ScrollView contentContainerStyle={styles.container}>
-        <Card style={styles.aiDraftSection}>
-          <Text style={[styles.label, labelStyle]}>🤖 Instagram Gönderisinden Taslak Oluştur (Eğitmen)</Text>
-          <Input
-            style={[styles.field, styles.multiline]}
-            placeholder="Instagram açıklaması (opsiyonel)"
-            value={captionText}
-            onChangeText={setCaptionText}
-            multiline
-          />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbnailRow}>
-            {draftSourceImages.map((image, index) => (
-              <View key={image.storageKey} style={styles.thumbnailWrapper}>
-                <Image source={{ uri: image.previewUri }} style={[styles.thumbnail, thumbnailStyle]} />
-                <TouchableOpacity style={[styles.removeBadge, removeBadgeStyle]} onPress={() => handleRemoveDraftSourceImage(index)}>
-                  <Text style={[styles.removeBadgeText, removeBadgeTextStyle]}>×</Text>
-                </TouchableOpacity>
+        <StepsIndicator
+          steps={['İçerik', 'Görseller', 'Son kontrol']}
+          activeIndex={designStep}
+        />
+        {designStep === 0 ? (
+          <>
+            <Text style={[styles.pageTitle, labelStyle]}>Vakanı paylaş.</Text>
+            <Button
+              label="Instagram’dan taslak oluştur"
+              variant="secondary"
+              onPress={() => setDraftPageVisible(true)}
+              style={styles.field}
+            />
+
+            <Input
+              style={styles.field}
+              placeholder="Vaka başlığı"
+              value={title}
+              onChangeText={setTitle}
+            />
+            <Input
+              style={[styles.field, styles.multiline]}
+              placeholder="Açıklama"
+              value={description}
+              onChangeText={setDescription}
+              multiline
+            />
+
+            <Text style={[styles.label, labelStyle]}>İlgili yetkinlikler</Text>
+            <TagPicker selected={specialties} onChange={setSpecialties} />
+          </>
+        ) : null}
+        {designStep === 1 ? (
+          <>
+            <Text style={[styles.pageTitle, labelStyle]}>
+              Süreci görsellerle anlat.
+            </Text>
+            {STAGES.map(stage => (
+              <View key={stage.key} style={styles.stageSection}>
+                <Text style={[styles.label, labelStyle]}>{stage.label}</Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.thumbnailRow}
+                >
+                  {images
+                    .map((image, index) => ({ image, index }))
+                    .filter(({ image }) => image.stage === stage.key)
+                    .map(({ image, index }) => (
+                      <View
+                        key={image.storageKey}
+                        style={styles.thumbnailWrapper}
+                      >
+                        <Image
+                          source={{ uri: image.previewUri }}
+                          style={[styles.thumbnail, thumbnailStyle]}
+                        />
+                        <TouchableOpacity
+                          style={[styles.removeBadge, removeBadgeStyle]}
+                          onPress={() => handleRemoveImage(index)}
+                        >
+                          <Text
+                            style={[
+                              styles.removeBadgeText,
+                              removeBadgeTextStyle,
+                            ]}
+                          >
+                            ×
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                    ))}
+                  <TouchableOpacity
+                    style={[styles.addThumbnailButton, addThumbnailButtonStyle]}
+                    onPress={() => handleAddImage(stage.key)}
+                    disabled={uploadingStage !== null}
+                  >
+                    {uploadingStage === stage.key ? (
+                      <BrandSpinner size={16} />
+                    ) : (
+                      <Text
+                        style={[styles.addThumbnailText, addThumbnailTextStyle]}
+                      >
+                        + Ekle
+                      </Text>
+                    )}
+                  </TouchableOpacity>
+                </ScrollView>
               </View>
             ))}
-            <TouchableOpacity
-              style={[styles.addThumbnailButton, addThumbnailButtonStyle]}
-              onPress={handleAddDraftSourceImage}
-              disabled={uploadingDraftImage}
-            >
-              {uploadingDraftImage ? (
-                <BrandSpinner size={16} />
-              ) : (
-                <Text style={[styles.addThumbnailText, addThumbnailTextStyle]}>+ Ekle</Text>
-              )}
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.addThumbnailButton, addThumbnailButtonStyle]}
-              onPress={() => setInstagramModalVisible(true)}
-              disabled={uploadingDraftImage}
-            >
-              <Text style={[styles.addThumbnailText, addThumbnailTextStyle]}>📷 Instagram</Text>
-            </TouchableOpacity>
-          </ScrollView>
-          {draftError ? <Text style={[styles.error, errorStyle]}>{draftError}</Text> : null}
+          </>
+        ) : null}
+        {designStep === 2 ? (
+          <View>
+            <Text style={[styles.pageTitle, labelStyle]}>
+              {title || 'Vaka önizleme'}
+            </Text>
+            <Text style={[styles.reviewBody, labelStyle]}>{description}</Text>
+            <Text style={[styles.label, labelStyle]}>
+              {specialties.join(' · ')}
+            </Text>
+            {images.map(image => (
+              <View key={image.storageKey}>
+                <Text style={[styles.label, labelStyle]}>
+                  {STAGES.find(stage => stage.key === image.stage)?.label}
+                </Text>
+                <Image
+                  source={{ uri: image.previewUri }}
+                  style={styles.reviewImage}
+                />
+              </View>
+            ))}
+          </View>
+        ) : null}
+        {error ? <Text style={[styles.error, errorStyle]}>{error}</Text> : null}
+        {successMessage ? (
+          <Text style={[styles.success, successStyle]}>{successMessage}</Text>
+        ) : null}
+
+        {designStep > 0 ? (
           <Button
-            label="Taslak Oluştur"
-            onPress={handleGenerateDraft}
-            loading={generatingDraft}
-            disabled={draftSourceImages.length === 0}
-            fullWidth
-            style={styles.draftButton}
+            label="Önceki adım"
+            variant="secondary"
+            onPress={() => setDesignStep(designStep - 1)}
           />
-        </Card>
-
-        <Input style={styles.field} placeholder="Vaka başlığı" value={title} onChangeText={setTitle} />
-        <Input
-          style={[styles.field, styles.multiline]}
-          placeholder="Açıklama"
-          value={description}
-          onChangeText={setDescription}
-          multiline
+        ) : null}
+        {designStep < 2 ? (
+          <Button
+            label={designStep === 0 ? 'Görsellere geç →' : 'Önizlemeyi gör →'}
+            onPress={() => setDesignStep(designStep + 1)}
+            style={styles.submitButton}
+          />
+        ) : (
+          <Button
+            label="Paylaş"
+            onPress={handleSubmit}
+            loading={submitting}
+            fullWidth
+            style={styles.submitButton}
+          />
+        )}
+      </ScrollView>
+      <ModalShell
+        visible={draftPageVisible}
+        onClose={() => setDraftPageVisible(false)}
+      >
+        <Button
+          label="← Vaka formuna dön"
+          variant="ghost"
+          onPress={() => setDraftPageVisible(false)}
         />
-
-        <Text style={[styles.label, labelStyle]}>İlgili yetkinlikler</Text>
-        <TagPicker selected={specialties} onChange={setSpecialties} />
-
-        {STAGES.map((stage) => (
-          <View key={stage.key} style={styles.stageSection}>
-            <Text style={[styles.label, labelStyle]}>{stage.label}</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbnailRow}>
-              {images
-                .map((image, index) => ({ image, index }))
-                .filter(({ image }) => image.stage === stage.key)
-                .map(({ image, index }) => (
-                  <View key={image.storageKey} style={styles.thumbnailWrapper}>
-                    <Image source={{ uri: image.previewUri }} style={[styles.thumbnail, thumbnailStyle]} />
-                    <TouchableOpacity style={[styles.removeBadge, removeBadgeStyle]} onPress={() => handleRemoveImage(index)}>
-                      <Text style={[styles.removeBadgeText, removeBadgeTextStyle]}>×</Text>
-                    </TouchableOpacity>
-                  </View>
-                ))}
+        <ScrollView>
+          {' '}
+          <Card style={styles.aiDraftSection}>
+            <Text style={[styles.label, labelStyle]}>
+              Instagram’dan vaka taslağı · Eğitmen
+            </Text>
+            <Input
+              style={[styles.field, styles.multiline]}
+              placeholder="Instagram açıklaması (opsiyonel)"
+              value={captionText}
+              onChangeText={setCaptionText}
+              multiline
+            />
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.thumbnailRow}
+            >
+              {draftSourceImages.map((image, index) => (
+                <View key={image.storageKey} style={styles.thumbnailWrapper}>
+                  <Image
+                    source={{ uri: image.previewUri }}
+                    style={[styles.thumbnail, thumbnailStyle]}
+                  />
+                  <TouchableOpacity
+                    style={[styles.removeBadge, removeBadgeStyle]}
+                    onPress={() => handleRemoveDraftSourceImage(index)}
+                  >
+                    <Text
+                      style={[styles.removeBadgeText, removeBadgeTextStyle]}
+                    >
+                      ×
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              ))}
               <TouchableOpacity
                 style={[styles.addThumbnailButton, addThumbnailButtonStyle]}
-                onPress={() => handleAddImage(stage.key)}
-                disabled={uploadingStage !== null}
+                onPress={handleAddDraftSourceImage}
+                disabled={uploadingDraftImage}
               >
-                {uploadingStage === stage.key ? (
+                {uploadingDraftImage ? (
                   <BrandSpinner size={16} />
                 ) : (
-                  <Text style={[styles.addThumbnailText, addThumbnailTextStyle]}>+ Ekle</Text>
+                  <Text
+                    style={[styles.addThumbnailText, addThumbnailTextStyle]}
+                  >
+                    + Ekle
+                  </Text>
                 )}
               </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.addThumbnailButton, addThumbnailButtonStyle]}
+                onPress={() => setInstagramModalVisible(true)}
+                disabled={uploadingDraftImage}
+              >
+                <Text style={[styles.addThumbnailText, addThumbnailTextStyle]}>
+                  Instagram
+                </Text>
+              </TouchableOpacity>
             </ScrollView>
-          </View>
-        ))}
-
-        {error ? <Text style={[styles.error, errorStyle]}>{error}</Text> : null}
-        {successMessage ? <Text style={[styles.success, successStyle]}>{successMessage}</Text> : null}
-
-        <Button label="Paylaş" onPress={handleSubmit} loading={submitting} fullWidth style={styles.submitButton} />
-      </ScrollView>
+            {draftError ? (
+              <Text style={[styles.error, errorStyle]}>{draftError}</Text>
+            ) : null}
+            <Button
+              label="Taslak Oluştur"
+              onPress={handleGenerateDraft}
+              loading={generatingDraft}
+              disabled={draftSourceImages.length === 0}
+              fullWidth
+              style={styles.draftButton}
+            />
+          </Card>
+        </ScrollView>
+      </ModalShell>
       <InstagramImportModal
         visible={instagramModalVisible}
         onClose={() => setInstagramModalVisible(false)}
@@ -274,6 +423,19 @@ export function CreateCaseScreen() {
 }
 
 const styles = StyleSheet.create({
+  pageTitle: {
+    fontSize: 25,
+    fontWeight: '700',
+    lineHeight: 33,
+    marginBottom: 22,
+  },
+  reviewBody: { fontSize: 13, lineHeight: 23, marginBottom: 20 },
+  reviewImage: {
+    width: '100%',
+    aspectRatio: 1.3,
+    borderRadius: 6,
+    marginVertical: 14,
+  },
   container: {
     padding: spacing.lg,
   },
@@ -288,23 +450,24 @@ const styles = StyleSheet.create({
   },
   multiline: {
     minHeight: 80,
-    textAlignVertical: "top",
+    textAlignVertical: 'top',
   },
   label: {
     fontSize: typography.sizes.sm,
     fontWeight: typography.weights.semibold,
     marginBottom: spacing.xs,
+    fontFamily: 'Manrope-Regular',
   },
   stageSection: {
     marginTop: spacing.md,
   },
   thumbnailRow: {
-    flexDirection: "row",
+    flexDirection: 'row',
     gap: spacing.sm,
     paddingVertical: spacing.xs,
   },
   thumbnailWrapper: {
-    position: "relative",
+    position: 'relative',
   },
   thumbnail: {
     width: 72,
@@ -312,14 +475,14 @@ const styles = StyleSheet.create({
     borderRadius: radii.sm,
   },
   removeBadge: {
-    position: "absolute",
+    position: 'absolute',
     top: -6,
     right: -6,
     width: 20,
     height: 20,
-    borderRadius: radii.pill,
-    alignItems: "center",
-    justifyContent: "center",
+    borderRadius: radii.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   removeBadgeText: {
     fontSize: typography.sizes.sm,
@@ -330,20 +493,20 @@ const styles = StyleSheet.create({
     height: 72,
     borderRadius: radii.sm,
     borderWidth: 1,
-    borderStyle: "dashed",
-    alignItems: "center",
-    justifyContent: "center",
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   addThumbnailText: {
     fontSize: typography.sizes.xs,
   },
   error: {
     marginTop: spacing.lg,
-    textAlign: "center",
+    textAlign: 'center',
   },
   success: {
     marginTop: spacing.lg,
-    textAlign: "center",
+    textAlign: 'center',
   },
   submitButton: {
     marginTop: spacing.lg,

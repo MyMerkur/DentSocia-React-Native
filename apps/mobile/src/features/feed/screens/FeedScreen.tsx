@@ -1,20 +1,36 @@
-import { useCallback, useEffect, useState } from "react";
-import { FlatList, Image, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { useNavigation, type NavigationProp } from "@react-navigation/native";
-import { ImageOff } from "lucide-react-native";
-import { getApiErrorMessage } from "@dentsocia/api-client";
-import { radii, spacing, typographyPresets } from "@dentsocia/ui-tokens";
-import { useTheme } from "../../../store/useThemeStore";
-import { Card } from "../../../components/Card";
-import { Avatar } from "../../../components/Avatar";
-import { Badge } from "../../../components/Badge";
-import { EmptyState } from "../../../components/EmptyState";
-import { Skeleton } from "../../../components/Skeleton";
-import { getFeed, type CaseItem } from "../../../services/caseApi";
-import { useAuthStore } from "../../../store/useAuthStore";
-import { InboxModal } from "../../inbox/components/InboxModal";
-import { UserProfileModal } from "../../profiles/components/UserProfileModal";
-import type { MainTabParamList } from "../../../navigation/MainTabNavigator";
+import { useCallback, useEffect, useState } from 'react';
+import {
+  FlatList,
+  Image,
+  ScrollView,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { useNavigation, type NavigationProp } from '@react-navigation/native';
+import { ImageOff, Plus } from 'lucide-react-native';
+import { getApiErrorMessage } from '@dentsocia/api-client';
+import {
+  fontFamilies,
+  radii,
+  spacing,
+  typographyPresets,
+} from '@dentsocia/ui-tokens';
+import { useTheme } from '../../../store/useThemeStore';
+import { ModalShell } from '../../../components/ModalShell';
+import { AnnouncementFeedScreen } from './AnnouncementFeedScreen';
+import { Card } from '../../../components/Card';
+import { Avatar } from '../../../components/Avatar';
+import { Badge } from '../../../components/Badge';
+import { EmptyState } from '../../../components/EmptyState';
+import { Skeleton } from '../../../components/Skeleton';
+import { getFeed, type CaseItem } from '../../../services/caseApi';
+import { useAuthStore } from '../../../store/useAuthStore';
+import { InboxModal } from '../../inbox/components/InboxModal';
+import { UserProfileModal } from '../../profiles/components/UserProfileModal';
+import type { MainTabParamList } from '../../../navigation/MainTabNavigator';
 
 function FeedCardSkeleton() {
   return (
@@ -33,12 +49,17 @@ function FeedCardSkeleton() {
 export function FeedScreen() {
   const { colors } = useTheme();
   const navigation = useNavigation<NavigationProp<MainTabParamList>>();
+  const [feedTab, setFeedTab] = useState<'cases' | 'news'>('cases');
+  const [selectedCase, setSelectedCase] = useState<CaseItem | null>(null);
   const [cases, setCases] = useState<CaseItem[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [messageTarget, setMessageTarget] = useState<{ authorId: string; caseId: string } | null>(null);
+  const [messageTarget, setMessageTarget] = useState<{
+    authorId: string;
+    caseId: string;
+  } | null>(null);
   const [profileTargetId, setProfileTargetId] = useState<string | null>(null);
-  const currentUserId = useAuthStore((state) => state.user?.id);
+  const currentUserId = useAuthStore(state => state.user?.id);
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +72,7 @@ export function FeedScreen() {
       setCases(page.cases);
       setNextCursor(page.nextCursor);
     } catch (err) {
-      setError(getApiErrorMessage(err, "Ana akış yüklenemedi"));
+      setError(getApiErrorMessage(err, 'Ana akış yüklenemedi'));
     } finally {
       setLoading(false);
     }
@@ -101,87 +122,306 @@ export function FeedScreen() {
 
   return (
     <>
-      <FlatList
-        style={[styles.container, { backgroundColor: colors.background }]}
-        data={cases}
-        keyExtractor={(item) => item.id}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.accentGold} />}
-        onEndReachedThreshold={0.4}
-        onEndReached={handleLoadMore}
-        ListEmptyComponent={
-          <View style={styles.centered}>
-            {error ? (
-              <Text style={[styles.errorText, { color: colors.danger }]}>{error}</Text>
-            ) : (
-              <EmptyState
-                icon={ImageOff}
-                title="Henüz vaka paylaşılmamış"
-                description="İlk vakanı paylaşarak akışı başlatan sen ol."
-                ctaLabel="Vaka Paylaş"
-                onCtaPress={() => navigation.navigate("Create")}
-              />
-            )}
+      <View style={{ backgroundColor: colors.surface }}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={() => navigation.navigate('Create')}
+          style={[styles.compose, { borderBottomColor: colors.border }]}
+        >
+          <View style={[styles.composeIcon, { backgroundColor: colors.iceBg }]}>
+            <Plus size={21} color={colors.accentBlue} />
           </View>
-        }
-        ListFooterComponent={loadingMore ? <Skeleton height={220} style={styles.footerSkeleton} /> : null}
-        renderItem={({ item }) => (
-          <Card style={styles.card}>
-            <View style={styles.authorRow}>
-              <TouchableOpacity onPress={() => setProfileTargetId(item.author.id)}>
-                <Avatar name={item.author.displayName} imageUrl={item.author.avatarUrl} size="sm" />
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => setProfileTargetId(item.author.id)}>
-                <Text style={[styles.authorName, { color: colors.textPrimary }]}>{item.author.displayName}</Text>
-              </TouchableOpacity>
-            </View>
-
-            {item.images[0] ? (
-              <Image source={{ uri: item.images[0].url }} style={[styles.image, { backgroundColor: colors.surfaceElevated }]} />
-            ) : null}
-
-            <Text style={[styles.title, { color: colors.textPrimary }]}>{item.title}</Text>
-            {item.description ? (
-              <Text style={[styles.description, { color: colors.textSecondary }]} numberOfLines={3}>
-                {item.description}
+          <Text style={[styles.composeText, { color: colors.textSecondary }]}>
+            Bir vaka paylaş…
+          </Text>
+          <Plus size={21} color={colors.textPrimary} />
+        </TouchableOpacity>
+        <View style={[styles.feedTabs, { borderBottomColor: colors.border }]}>
+          {(
+            [
+              ['cases', 'Vakalar'],
+              ['news', 'Duyurular'],
+            ] as const
+          ).map(([key, label]) => (
+            <TouchableOpacity
+              key={key}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: feedTab === key }}
+              onPress={() => setFeedTab(key)}
+              style={[
+                styles.feedTab,
+                feedTab === key && { borderBottomColor: colors.accentBlue },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.feedTabText,
+                  {
+                    color:
+                      feedTab === key
+                        ? colors.accentBlue
+                        : colors.textSecondary,
+                  },
+                ]}
+              >
+                {label}
               </Text>
-            ) : null}
-            {item.specialties.length > 0 ? (
-              <View style={styles.tagRow}>
-                {item.specialties.map((tag) => (
-                  <Badge key={tag} label={tag} variant="neutral" />
-                ))}
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
+      {feedTab === 'news' ? (
+        <AnnouncementFeedScreen />
+      ) : (
+        <FlatList
+          style={[styles.container, { backgroundColor: colors.background }]}
+          data={cases}
+          keyExtractor={item => item.id}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              tintColor={colors.accentGold}
+            />
+          }
+          onEndReachedThreshold={0.4}
+          onEndReached={handleLoadMore}
+          ListEmptyComponent={
+            <View style={styles.centered}>
+              {error ? (
+                <Text style={[styles.errorText, { color: colors.danger }]}>
+                  {error}
+                </Text>
+              ) : (
+                <EmptyState
+                  icon={ImageOff}
+                  title="Henüz vaka paylaşılmamış"
+                  description="İlk vakanı paylaşarak akışı başlatan sen ol."
+                  ctaLabel="Vaka Paylaş"
+                  onCtaPress={() => navigation.navigate('Create')}
+                />
+              )}
+            </View>
+          }
+          ListFooterComponent={
+            loadingMore ? (
+              <Skeleton height={220} style={styles.footerSkeleton} />
+            ) : null
+          }
+          renderItem={({ item }) => (
+            <Card style={[styles.card, { borderBottomColor: colors.border }]}>
+              <View style={styles.authorRow}>
+                <TouchableOpacity
+                  onPress={() => setProfileTargetId(item.author.id)}
+                >
+                  <Avatar
+                    name={item.author.displayName}
+                    imageUrl={item.author.avatarUrl}
+                    size="sm"
+                  />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => setProfileTargetId(item.author.id)}
+                >
+                  <Text
+                    style={[styles.authorName, { color: colors.textPrimary }]}
+                  >
+                    {item.author.displayName}
+                  </Text>
+                  <Text style={[styles.meta, { color: colors.textSecondary }]}>
+                    {new Date(item.createdAt).toLocaleDateString('tr-TR')}
+                  </Text>
+                </TouchableOpacity>
               </View>
-            ) : null}
 
-            {item.author.id !== currentUserId ? (
-              <TouchableOpacity onPress={() => setMessageTarget({ authorId: item.author.id, caseId: item.id })}>
-                <Text style={[styles.messageLink, { color: colors.accentGold }]}>Yazara Mesaj</Text>
-              </TouchableOpacity>
-            ) : null}
-          </Card>
-        )}
-      />
+              <Text style={[styles.title, { color: colors.textPrimary }]}>
+                {item.title}
+              </Text>
+              {item.description ? (
+                <Text
+                  style={[styles.description, { color: colors.textSecondary }]}
+                  numberOfLines={3}
+                >
+                  {item.description}
+                </Text>
+              ) : null}
+              {item.specialties.length > 0 ? (
+                <View style={styles.tagRow}>
+                  {item.specialties.map(tag => (
+                    <Badge key={tag} label={tag} variant="neutral" />
+                  ))}
+                </View>
+              ) : null}
 
+              <View style={[styles.actions, { borderTopColor: colors.border }]}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  onPress={() => setSelectedCase(item)}
+                >
+                  <Text
+                    style={[styles.messageLink, { color: colors.accentBlue }]}
+                  >
+                    Vakayı incele ↗
+                  </Text>
+                </TouchableOpacity>
+                {item.author.id !== currentUserId ? (
+                  <TouchableOpacity
+                    onPress={() =>
+                      setMessageTarget({
+                        authorId: item.author.id,
+                        caseId: item.id,
+                      })
+                    }
+                  >
+                    <Text
+                      style={[styles.messageLink, { color: colors.accentGold }]}
+                    >
+                      Yazara Mesaj
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            </Card>
+          )}
+        />
+      )}
+      <ModalShell
+        visible={!!selectedCase}
+        onClose={() => setSelectedCase(null)}
+      >
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={() => setSelectedCase(null)}
+        >
+          <Text style={[styles.back, { color: colors.accentBlue }]}>
+            ← Akış
+          </Text>
+        </TouchableOpacity>
+        {selectedCase ? (
+          <ScrollView>
+            <Text style={[styles.detailTitle, { color: colors.textPrimary }]}>
+              {selectedCase.title}
+            </Text>
+            <View style={styles.authorRow}>
+              <Avatar
+                name={selectedCase.author.displayName}
+                imageUrl={selectedCase.author.avatarUrl}
+              />
+              <Text style={[styles.authorName, { color: colors.textPrimary }]}>
+                {selectedCase.author.displayName}
+              </Text>
+            </View>
+            <Text style={[styles.description, { color: colors.textSecondary }]}>
+              {selectedCase.description}
+            </Text>
+            {(['before', 'during', 'after'] as const).map(stage => (
+              <View key={stage}>
+                <Text
+                  style={[styles.stageTitle, { color: colors.textPrimary }]}
+                >
+                  {
+                    {
+                      before: 'Tedavi öncesi',
+                      during: 'Tedavi süreci',
+                      after: 'Sonuç',
+                    }[stage]
+                  }
+                </Text>
+                {selectedCase.images
+                  .filter(image => image.stage === stage)
+                  .map((image, index) => (
+                    <Image
+                      key={index}
+                      source={{ uri: image.url }}
+                      style={styles.image}
+                    />
+                  ))}
+              </View>
+            ))}
+          </ScrollView>
+        ) : null}
+      </ModalShell>
       <InboxModal
         visible={messageTarget !== null}
         onClose={() => setMessageTarget(null)}
         startTarget={
-          messageTarget ? { userId: messageTarget.authorId, context: { type: "case", id: messageTarget.caseId } } : null
+          messageTarget
+            ? {
+                userId: messageTarget.authorId,
+                context: { type: 'case', id: messageTarget.caseId },
+              }
+            : null
         }
       />
-      <UserProfileModal visible={profileTargetId !== null} userId={profileTargetId} onClose={() => setProfileTargetId(null)} />
+      <UserProfileModal
+        visible={profileTargetId !== null}
+        userId={profileTargetId}
+        onClose={() => setProfileTargetId(null)}
+      />
     </>
   );
 }
 
 const styles = StyleSheet.create({
+  compose: {
+    flexDirection: 'row',
+    gap: 12,
+    alignItems: 'center',
+    padding: 18,
+    borderBottomWidth: 1,
+  },
+  composeIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  composeText: { flex: 1, fontFamily: fontFamilies.medium, fontSize: 13 },
+  feedTabs: {
+    flexDirection: 'row',
+    paddingHorizontal: 20,
+    borderBottomWidth: 1,
+    gap: 24,
+  },
+  feedTab: {
+    paddingVertical: 14,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+  },
+  feedTabText: { fontFamily: fontFamilies.bold, fontSize: 12 },
+  meta: { fontSize: 10, marginTop: 4 },
+  actions: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 18,
+    paddingTop: 10,
+    borderTopWidth: 1,
+  },
+  back: {
+    fontFamily: fontFamilies.semibold,
+    fontSize: 13,
+    paddingVertical: 14,
+  },
+  detailTitle: {
+    fontFamily: fontFamilies.bold,
+    fontSize: 25,
+    lineHeight: 34,
+    marginVertical: 20,
+  },
+  stageTitle: {
+    fontFamily: fontFamilies.bold,
+    fontSize: 16,
+    marginVertical: 20,
+  },
+
   container: {
     flex: 1,
   },
   centered: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingTop: spacing.xxl,
     paddingHorizontal: spacing.md,
   },
@@ -189,8 +429,11 @@ const styles = StyleSheet.create({
     ...typographyPresets.body,
   },
   card: {
-    margin: spacing.md,
-    marginBottom: 0,
+    margin: 0,
+    borderRadius: 0,
+    borderWidth: 0,
+    borderBottomWidth: 6,
+    padding: 20,
   },
   skeletonName: {
     marginLeft: spacing.sm,
@@ -207,8 +450,8 @@ const styles = StyleSheet.create({
     marginVertical: spacing.md,
   },
   authorRow: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.sm,
     marginBottom: spacing.sm,
   },
@@ -216,7 +459,7 @@ const styles = StyleSheet.create({
     ...typographyPresets.bodySmall,
   },
   image: {
-    width: "100%",
+    width: '100%',
     aspectRatio: 4 / 3,
     borderRadius: radii.sm,
     marginBottom: spacing.sm,
@@ -224,13 +467,16 @@ const styles = StyleSheet.create({
   title: {
     ...typographyPresets.h2,
     marginBottom: spacing.xs,
+    fontFamily: 'Manrope-Bold',
   },
   description: {
     ...typographyPresets.body,
+    fontFamily: 'Manrope-Regular',
+    lineHeight: 22,
   },
   tagRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.xs,
     marginTop: spacing.sm,
   },

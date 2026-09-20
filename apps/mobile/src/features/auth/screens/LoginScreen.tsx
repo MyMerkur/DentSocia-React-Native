@@ -1,37 +1,63 @@
-import { useState } from "react";
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { getApiErrorMessage } from "@dentsocia/api-client";
-import { fontFamilies, radii, spacing, typographyPresets } from "@dentsocia/ui-tokens";
-import { useTheme } from "../../../store/useThemeStore";
-import { login, register } from "../../../services/authApi";
-import { useAuthStore } from "../../../store/useAuthStore";
-import { Button } from "../../../components/Button";
-import { Input } from "../../../components/Input";
-import { ROLE_LABELS, CANDIDATE_ROLE_LIST, EMPLOYER_ROLE_LIST, type UserRole } from "../roleLabels";
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { getApiErrorMessage } from '@dentsocia/api-client';
+import { fontFamilies } from '@dentsocia/ui-tokens';
+import {
+  Briefcase,
+  Building2,
+  Check,
+  GraduationCap,
+  Users,
+  UserRound,
+} from 'lucide-react-native';
+import {
+  AuthButton as Button,
+  AuthInput as Input,
+  AuthHero,
+  AuthHeading,
+  authStyles,
+  useAuthColors,
+} from '../components/AuthDesign';
+import { login, register } from '../../../services/authApi';
+import { useAuthStore } from '../../../store/useAuthStore';
+import {
+  ROLE_LABELS,
+  CANDIDATE_ROLE_LIST,
+  EMPLOYER_ROLE_LIST,
+  type UserRole,
+} from '../roleLabels';
 
-type Mode = "login" | "registerRole" | "registerCredentials";
-type RoleCategory = "candidate" | "employer";
+type Mode = 'login' | 'registerRole' | 'registerCredentials';
 
-const PASSWORD_HINT = "En az 8 karakter; en az bir büyük harf, bir küçük harf ve bir rakam içermeli";
+const PASSWORD_HINT =
+  'En az 8 karakter; en az bir büyük harf, bir küçük harf ve bir rakam içermeli';
 
 export function LoginScreen() {
-  const { colors } = useTheme();
-  const setSession = useAuthStore((state) => state.setSession);
+  const colors = useAuthColors();
+  const setSession = useAuthStore(state => state.setSession);
 
-  const [mode, setMode] = useState<Mode>("login");
-  const [category, setCategory] = useState<RoleCategory>("candidate");
+  const [mode, setMode] = useState<Mode>('login');
   const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [passwordConfirm, setPasswordConfirm] = useState("");
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [passwordConfirm, setPasswordConfirm] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function resetToLogin() {
-    setMode("login");
+    setMode('login');
     setSelectedRole(null);
-    setPasswordConfirm("");
+    setPasswordConfirm('');
     setError(null);
   }
 
@@ -42,7 +68,7 @@ export function LoginScreen() {
       const result = await login(email, password);
       setSession(result);
     } catch (err) {
-      setError(getApiErrorMessage(err, "Giriş başarısız"));
+      setError(getApiErrorMessage(err, 'Giriş başarısız'));
     } finally {
       setLoading(false);
     }
@@ -53,7 +79,7 @@ export function LoginScreen() {
       return;
     }
     if (password !== passwordConfirm) {
-      setError("Şifreler eşleşmiyor");
+      setError('Şifreler eşleşmiyor');
       return;
     }
     setLoading(true);
@@ -62,254 +88,278 @@ export function LoginScreen() {
       const result = await register(email, password, selectedRole);
       setSession(result);
     } catch (err) {
-      setError(getApiErrorMessage(err, "Kayıt başarısız"));
+      setError(getApiErrorMessage(err, 'Kayıt başarısız'));
     } finally {
       setLoading(false);
     }
   }
 
-  const roleList = category === "candidate" ? CANDIDATE_ROLE_LIST : EMPLOYER_ROLE_LIST;
-
+  const roleList = [...CANDIDATE_ROLE_LIST, ...EMPLOYER_ROLE_LIST];
+  const roleIcons = {
+    hekim: UserRound,
+    asistan: Users,
+    teknisyen: GraduationCap,
+    klinik: Building2,
+    firma: Briefcase,
+    dernek: Users,
+  };
+  const roleDescriptions = {
+    hekim: 'Meslektaşlarınla buluş',
+    asistan: 'Ekibinle bağlantı kur',
+    teknisyen: 'Uzmanlığını paylaş',
+    klinik: 'Ekibini büyüt',
+    firma: 'Sektörle buluş',
+    dernek: 'Topluluğunu birleştir',
+  };
   return (
-    <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}>
-      <Text style={[styles.title, { color: colors.accentGold }]}>DENTSOCIA</Text>
-
-      {mode === "login" ? (
-        <>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>Giriş yap</Text>
-
-          <Input
-            style={styles.field}
-            placeholder="E-posta"
-            autoCapitalize="none"
-            keyboardType="email-address"
-            value={email}
-            onChangeText={setEmail}
-          />
-          <Input style={styles.field} placeholder="Şifre" secureTextEntry value={password} onChangeText={setPassword} />
-
-          {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
-
-          <Button label="Giriş Yap" variant="gold" fullWidth loading={loading} onPress={handleLogin} style={styles.stackGap} />
-
-          <TouchableOpacity
-            style={styles.linkButton}
-            onPress={() => {
-              setError(null);
-              setMode("registerRole");
-            }}
-          >
-            <Text style={[styles.linkText, { color: colors.textSecondary }]}>
-              Hesabın yok mu? <Text style={{ color: colors.accentGold }}>Kayıt Ol</Text>
-            </Text>
-          </TouchableOpacity>
-        </>
-      ) : null}
-
-      {mode === "registerRole" ? (
-        <>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>Nasıl katılmak istersin?</Text>
-
-          <View style={styles.categoryRow}>
-            <TouchableOpacity
-              style={[
-                styles.categoryButton,
-                { borderColor: colors.border },
-                category === "candidate" && { borderColor: colors.accentGold, backgroundColor: colors.surfaceElevated },
-              ]}
-              onPress={() => {
-                setCategory("candidate");
-                setSelectedRole(null);
-              }}
-            >
-              <Text
-                style={[
-                  styles.categoryButtonText,
-                  { color: colors.textSecondary },
-                  category === "candidate" && { color: colors.accentGold, fontFamily: fontFamilies.bold },
-                ]}
-              >
-                Adayım
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[
-                styles.categoryButton,
-                { borderColor: colors.border },
-                category === "employer" && { borderColor: colors.accentGold, backgroundColor: colors.surfaceElevated },
-              ]}
-              onPress={() => {
-                setCategory("employer");
-                setSelectedRole(null);
-              }}
-            >
-              <Text
-                style={[
-                  styles.categoryButtonText,
-                  { color: colors.textSecondary },
-                  category === "employer" && { color: colors.accentGold, fontFamily: fontFamilies.bold },
-                ]}
-              >
-                Kurumum
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.roleWrap}>
-            {roleList.map((role) => {
-              const isSelected = selectedRole === role;
-              return (
-                <TouchableOpacity
-                  key={role}
-                  style={[
-                    styles.roleChip,
-                    { borderColor: colors.border, backgroundColor: colors.surface },
-                    isSelected && { borderColor: colors.accentGold, backgroundColor: colors.surfaceElevated },
-                  ]}
-                  onPress={() => setSelectedRole(role)}
+    <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          style={{ backgroundColor: colors.background }}
+          contentContainerStyle={authStyles.page}
+        >
+          {mode === 'login' ? <AuthHero /> : null}
+          <View style={authStyles.body}>
+            {mode === 'login' ? (
+              <>
+                <Text
+                  accessibilityRole="header"
+                  style={[authStyles.title, { color: colors.text }]}
                 >
+                  Yeniden merhaba.
+                </Text>
+                <Input
+                  placeholder="E-posta"
+                  autoCapitalize="none"
+                  keyboardType="email-address"
+                  value={email}
+                  onChangeText={setEmail}
+                />
+                <Input
+                  placeholder="Şifre"
+                  secureTextEntry
+                  value={password}
+                  onChangeText={setPassword}
+                />
+                {error ? (
                   <Text
-                    style={[
-                      styles.roleChipText,
-                      { color: colors.textSecondary },
-                      isSelected && { color: colors.accentGold, fontFamily: fontFamilies.bold },
-                    ]}
+                    accessibilityRole="alert"
+                    style={{ color: colors.danger }}
                   >
-                    {ROLE_LABELS[role]}
+                    {error}
+                  </Text>
+                ) : null}
+                <Button
+                  label="Giriş yap →"
+                  fullWidth
+                  loading={loading}
+                  onPress={handleLogin}
+                />
+                <Text style={[styles.divider, { color: colors.muted }]}>
+                  DentSocia’da yeni misin?
+                </Text>
+                <Button
+                  label="Aramıza katıl"
+                  variant="secondary"
+                  onPress={() => {
+                    setError(null);
+                    setMode('registerRole');
+                  }}
+                />
+              </>
+            ) : null}
+            {mode === 'registerRole' ? (
+              <>
+                <AuthHeading
+                  title="Senin için bir yer var."
+                  subtitle="Seni tanıyarak başlayalım. Nasıl katılıyorsun?"
+                />
+                <Text style={[authStyles.stepLabel, { color: colors.muted }]}>
+                  Hesap türün · 01 / 02
+                </Text>
+                <View
+                  accessibilityLabel="Kayıt, adım 1 / 2"
+                  style={authStyles.steps}
+                >
+                  <View style={authStyles.step} />
+                  <View
+                    style={[
+                      authStyles.step,
+                      { backgroundColor: colors.border },
+                    ]}
+                  />
+                </View>
+                <View style={styles.roles}>
+                  {roleList.map(role => {
+                    const selected = selectedRole === role;
+                    const Icon = roleIcons[role];
+                    return (
+                      <TouchableOpacity
+                        key={role}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: selected }}
+                        accessibilityLabel={ROLE_LABELS[role]}
+                        onPress={() => setSelectedRole(role)}
+                        style={[
+                          styles.role,
+                          {
+                            backgroundColor: selected
+                              ? colors.tint
+                              : colors.background,
+                            borderColor: selected ? colors.blue : colors.border,
+                          },
+                        ]}
+                      >
+                        <View style={styles.roleTop}>
+                          <Icon
+                            size={23}
+                            color={selected ? colors.blue : colors.muted}
+                          />
+                          <View
+                            style={[
+                              styles.choice,
+                              {
+                                borderColor: selected
+                                  ? colors.blue
+                                  : colors.border,
+                                backgroundColor: selected
+                                  ? colors.blue
+                                  : colors.background,
+                              },
+                            ]}
+                          >
+                            {selected ? (
+                              <Check size={12} color={colors.background} />
+                            ) : null}
+                          </View>
+                        </View>
+                        <Text
+                          style={[styles.roleTitle, { color: colors.text }]}
+                        >
+                          {ROLE_LABELS[role]}
+                        </Text>
+                        <Text style={[styles.roleSub, { color: colors.muted }]}>
+                          {roleDescriptions[role]}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+                <Button
+                  label="Devam et →"
+                  fullWidth
+                  disabled={!selectedRole}
+                  onPress={() => setMode('registerCredentials')}
+                />
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  onPress={resetToLogin}
+                >
+                  <Text style={[authStyles.link, { color: colors.blue }]}>
+                    Zaten üye misin? Giriş yap
                   </Text>
                 </TouchableOpacity>
-              );
-            })}
+              </>
+            ) : null}
+            {mode === 'registerCredentials' && selectedRole ? (
+              <>
+                <AuthHeading
+                  title="İyi ki geliyorsun."
+                  subtitle="Mesleki çevrenle arandaki ilk adım."
+                />
+                <Text style={[authStyles.stepLabel, { color: colors.muted }]}>
+                  Hesap bilgileri · {ROLE_LABELS[selectedRole]} · 02 / 02
+                </Text>
+                <View
+                  accessibilityLabel="Kayıt, adım 2 / 2"
+                  style={authStyles.steps}
+                >
+                  <View style={authStyles.step} />
+                  <View style={authStyles.step} />
+                </View>
+                <Input
+                  placeholder="E-posta"
+                  autoCapitalize="none"
+                  keyboardType="email-address"
+                  value={email}
+                  onChangeText={setEmail}
+                />
+                <Input
+                  placeholder="Şifre"
+                  secureTextEntry
+                  value={password}
+                  onChangeText={setPassword}
+                />
+                <Input
+                  placeholder="Şifre (tekrar)"
+                  secureTextEntry
+                  value={passwordConfirm}
+                  onChangeText={setPasswordConfirm}
+                  hint={PASSWORD_HINT}
+                />
+                {error ? (
+                  <Text
+                    accessibilityRole="alert"
+                    style={{ color: colors.danger }}
+                  >
+                    {error}
+                  </Text>
+                ) : null}
+                <Button
+                  label="Hesap oluştur →"
+                  fullWidth
+                  loading={loading}
+                  onPress={handleRegister}
+                />
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setError(null);
+                    setMode('registerRole');
+                  }}
+                >
+                  <Text style={[authStyles.link, { color: colors.blue }]}>
+                    Hesap türünü değiştir
+                  </Text>
+                </TouchableOpacity>
+              </>
+            ) : null}
           </View>
-
-          <Button
-            label="Devam Et"
-            variant="gold"
-            fullWidth
-            disabled={!selectedRole}
-            onPress={() => setMode("registerCredentials")}
-            style={styles.stackGap}
-          />
-
-          <TouchableOpacity style={styles.linkButton} onPress={resetToLogin}>
-            <Text style={[styles.linkText, { color: colors.textSecondary }]}>Girişe dön</Text>
-          </TouchableOpacity>
-        </>
-      ) : null}
-
-      {mode === "registerCredentials" && selectedRole ? (
-        <>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            Kayıt ol · <Text style={{ color: colors.accentGold }}>{ROLE_LABELS[selectedRole]}</Text>
-          </Text>
-
-          <Input
-            style={styles.field}
-            placeholder="E-posta"
-            autoCapitalize="none"
-            keyboardType="email-address"
-            value={email}
-            onChangeText={setEmail}
-          />
-          <Input style={styles.field} placeholder="Şifre" secureTextEntry value={password} onChangeText={setPassword} />
-          <Input
-            style={styles.field}
-            placeholder="Şifre (tekrar)"
-            secureTextEntry
-            value={passwordConfirm}
-            onChangeText={setPasswordConfirm}
-            hint={PASSWORD_HINT}
-          />
-
-          {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
-
-          <Button
-            label="Kayıt Ol"
-            variant="gold"
-            fullWidth
-            loading={loading}
-            onPress={handleRegister}
-            style={styles.stackGap}
-          />
-
-          <TouchableOpacity
-            style={styles.linkButton}
-            onPress={() => {
-              setError(null);
-              setMode("registerRole");
-            }}
-          >
-            <Text style={[styles.linkText, { color: colors.textSecondary }]}>Rolü değiştir</Text>
-          </TouchableOpacity>
-        </>
-      ) : null}
-    </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
-
 const styles = StyleSheet.create({
-  container: {
+  flex: { flex: 1 },
+  divider: { textAlign: 'center', fontSize: 11, marginTop: 24 },
+  roles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  role: {
+    width: '48%',
     flexGrow: 1,
-    justifyContent: "center",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.xxl,
+    padding: 14,
+    borderWidth: 1.5,
+    borderRadius: 13,
+    minHeight: 118,
   },
-  title: {
-    ...typographyPresets.display,
-    letterSpacing: 1,
-    textAlign: "center",
-    marginBottom: spacing.xs,
+  roleTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
   },
-  subtitle: {
-    ...typographyPresets.bodyLarge,
-    textAlign: "center",
-    marginBottom: spacing.xl,
+  choice: {
+    width: 17,
+    height: 17,
+    borderRadius: 9,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  field: {
-    marginBottom: spacing.md,
-  },
-  stackGap: {
-    marginBottom: spacing.sm,
-  },
-  error: {
-    marginBottom: spacing.md,
-    textAlign: "center",
-  },
-  linkButton: {
-    alignItems: "center",
-    paddingVertical: spacing.sm,
-  },
-  linkText: {
-    fontSize: 13.5,
-  },
-  categoryRow: {
-    flexDirection: "row",
-    gap: spacing.sm,
-    marginBottom: spacing.lg,
-  },
-  categoryButton: {
-    flex: 1,
-    alignItems: "center",
-    paddingVertical: spacing.sm,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-  },
-  categoryButtonText: {
-    fontSize: 13.5,
-  },
-  roleWrap: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.sm,
-    marginBottom: spacing.xl,
-  },
-  roleChip: {
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-  },
-  roleChipText: {
-    fontSize: 13.5,
-  },
+  roleTitle: { fontFamily: fontFamilies.bold, fontSize: 12 },
+  roleSub: { fontSize: 10, marginTop: 6, lineHeight: 17 },
 });

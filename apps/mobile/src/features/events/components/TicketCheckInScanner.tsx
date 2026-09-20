@@ -1,12 +1,17 @@
-import { useCallback, useRef, useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { Camera, useCameraDevice, useCameraPermission, useCodeScanner } from "react-native-vision-camera";
-import { getApiErrorMessage } from "@dentsocia/api-client";
-import { spacing, typography } from "@dentsocia/ui-tokens";
-import { useTheme } from "../../../store/useThemeStore";
-import { Button } from "../../../components/Button";
-import { BrandSpinner } from "../../../components/BrandSpinner";
-import { checkInTicket, type CheckInResult } from "../../../services/eventApi";
+import { useCallback, useRef, useState } from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  Camera,
+  useCameraDevice,
+  useCameraPermission,
+  useCodeScanner,
+} from 'react-native-vision-camera';
+import { getApiErrorMessage } from '@dentsocia/api-client';
+import { spacing, typography } from '@dentsocia/ui-tokens';
+import { useTheme } from '../../../store/useThemeStore';
+import { Button } from '../../../components/Button';
+import { BrandSpinner } from '../../../components/BrandSpinner';
+import { checkInTicket, type CheckInResult } from '../../../services/eventApi';
 
 interface TicketCheckInScannerProps {
   onClose: () => void;
@@ -17,7 +22,7 @@ interface TicketCheckInScannerProps {
 function extractVerificationCode(scannedValue: string): string {
   try {
     const url = new URL(scannedValue);
-    const segments = url.pathname.split("/").filter(Boolean);
+    const segments = url.pathname.split('/').filter(Boolean);
     return segments[segments.length - 1] ?? scannedValue;
   } catch {
     return scannedValue;
@@ -27,7 +32,7 @@ function extractVerificationCode(scannedValue: string): string {
 export function TicketCheckInScanner({ onClose }: TicketCheckInScannerProps) {
   const { colors } = useTheme();
   const { hasPermission, requestPermission } = useCameraPermission();
-  const device = useCameraDevice("back");
+  const device = useCameraDevice('back');
   const [processing, setProcessing] = useState(false);
   const [result, setResult] = useState<CheckInResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -45,15 +50,15 @@ export function TicketCheckInScanner({ onClose }: TicketCheckInScannerProps) {
       const response = await checkInTicket(extractVerificationCode(code));
       setResult(response);
     } catch (err) {
-      setError(getApiErrorMessage(err, "Bilet doğrulanamadı"));
+      setError(getApiErrorMessage(err, 'Bilet doğrulanamadı'));
     } finally {
       setProcessing(false);
     }
   }, []);
 
   const codeScanner = useCodeScanner({
-    codeTypes: ["qr"],
-    onCodeScanned: (codes) => {
+    codeTypes: ['qr'],
+    onCodeScanned: codes => {
       const value = codes[0]?.value;
       if (value) {
         handleScan(value);
@@ -69,13 +74,24 @@ export function TicketCheckInScanner({ onClose }: TicketCheckInScannerProps) {
 
   if (!hasPermission) {
     return (
-      <View style={[styles.centered, { backgroundColor: colors.background }]}>
+      <View
+        testID="screen-H05P"
+        style={[styles.centered, { backgroundColor: colors.background }]}
+      >
         <Text style={[styles.permissionText, { color: colors.textPrimary }]}>
           Check-in için kamera izni gerekiyor.
         </Text>
-        <Button label="İzin Ver" onPress={requestPermission} style={styles.actionButton} />
+        <Button
+          label="İzin Ver"
+          onPress={requestPermission}
+          style={styles.actionButton}
+        />
         <TouchableOpacity style={styles.cancelLink} onPress={onClose}>
-          <Text style={[styles.cancelLinkText, { color: colors.textSecondary }]}>Kapat</Text>
+          <Text
+            style={[styles.cancelLinkText, { color: colors.textSecondary }]}
+          >
+            ← Geri
+          </Text>
         </TouchableOpacity>
       </View>
     );
@@ -83,19 +99,33 @@ export function TicketCheckInScanner({ onClose }: TicketCheckInScannerProps) {
 
   if (!device) {
     return (
-      <View style={[styles.centered, { backgroundColor: colors.background }]}>
-        <Text style={[styles.permissionText, { color: colors.textPrimary }]}>Kamera bulunamadı.</Text>
+      <View
+        testID="screen-H05N"
+        style={[styles.centered, { backgroundColor: colors.background }]}
+      >
+        <Text style={[styles.permissionText, { color: colors.textPrimary }]}>
+          Kamera bulunamadı.
+        </Text>
         <TouchableOpacity style={styles.cancelLink} onPress={onClose}>
-          <Text style={[styles.cancelLinkText, { color: colors.textSecondary }]}>Kapat</Text>
+          <Text
+            style={[styles.cancelLinkText, { color: colors.textSecondary }]}
+          >
+            ← Geri
+          </Text>
         </TouchableOpacity>
       </View>
     );
   }
 
-  const resultTextColor = result?.alreadyCheckedIn ? colors.danger : colors.accentGold;
+  const resultTextColor = result?.alreadyCheckedIn
+    ? colors.danger
+    : colors.accentGold;
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <View
+      testID="screen-H05S"
+      style={[styles.container, { backgroundColor: colors.background }]}
+    >
       <View style={styles.cameraContainer}>
         <Camera
           style={StyleSheet.absoluteFill}
@@ -112,29 +142,55 @@ export function TicketCheckInScanner({ onClose }: TicketCheckInScannerProps) {
 
       <View style={[styles.resultPanel, { backgroundColor: colors.surface }]}>
         {result ? (
-          <View>
+          <View
+            testID={result.alreadyCheckedIn ? 'screen-H05U' : 'screen-H05R'}
+          >
             <Text
               style={[
-                result.alreadyCheckedIn ? styles.warningText : styles.successText,
+                result.alreadyCheckedIn
+                  ? styles.warningText
+                  : styles.successText,
                 { color: resultTextColor },
               ]}
             >
-              {result.alreadyCheckedIn ? "Bu bilet zaten check-in yapılmış" : "Check-in başarılı"}
+              {result.alreadyCheckedIn
+                ? 'Bu bilet zaten check-in yapılmış'
+                : 'Check-in başarılı'}
             </Text>
-            <Text style={[styles.attendeeText, { color: colors.textPrimary }]}>{result.attendeeName}</Text>
-            <Text style={[styles.eventText, { color: colors.textSecondary }]}>{result.eventTitle}</Text>
-            <Button label="Sıradaki Bileti Okut" onPress={handleScanNext} style={styles.actionButton} />
+            <Text style={[styles.attendeeText, { color: colors.textPrimary }]}>
+              {result.attendeeName}
+            </Text>
+            <Text style={[styles.eventText, { color: colors.textSecondary }]}>
+              {result.eventTitle}
+            </Text>
+            <Button
+              label="Sıradaki Bileti Okut"
+              onPress={handleScanNext}
+              style={styles.actionButton}
+            />
           </View>
         ) : error ? (
-          <View>
-            <Text style={[styles.error, { color: colors.danger }]}>{error}</Text>
-            <Button label="Tekrar Dene" onPress={handleScanNext} style={styles.actionButton} />
+          <View testID="screen-H05X">
+            <Text style={[styles.error, { color: colors.danger }]}>
+              {error}
+            </Text>
+            <Button
+              label="Tekrar Dene"
+              onPress={handleScanNext}
+              style={styles.actionButton}
+            />
           </View>
         ) : (
-          <Text style={[styles.hintText, { color: colors.textSecondary }]}>Bilet QR kodunu kameraya gösterin</Text>
+          <Text style={[styles.hintText, { color: colors.textSecondary }]}>
+            Bilet QR kodunu kameraya gösterin
+          </Text>
         )}
         <TouchableOpacity style={styles.cancelLink} onPress={onClose}>
-          <Text style={[styles.cancelLinkText, { color: colors.textSecondary }]}>Kapat</Text>
+          <Text
+            style={[styles.cancelLinkText, { color: colors.textSecondary }]}
+          >
+            ← Geri
+          </Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -149,24 +205,24 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   overlay: {
-    position: "absolute",
+    position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: "rgba(0, 0, 0, 0.4)",
-    alignItems: "center",
-    justifyContent: "center",
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   centered: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
     padding: spacing.lg,
   },
   permissionText: {
     fontSize: typography.sizes.md,
-    textAlign: "center",
+    textAlign: 'center',
     marginBottom: spacing.md,
   },
   resultPanel: {
@@ -174,7 +230,7 @@ const styles = StyleSheet.create({
   },
   hintText: {
     fontSize: typography.sizes.sm,
-    textAlign: "center",
+    textAlign: 'center',
   },
   successText: {
     fontSize: typography.sizes.md,
@@ -194,13 +250,13 @@ const styles = StyleSheet.create({
   },
   error: {
     fontSize: typography.sizes.sm,
-    textAlign: "center",
+    textAlign: 'center',
   },
   actionButton: {
     marginTop: spacing.md,
   },
   cancelLink: {
-    alignItems: "center",
+    alignItems: 'center',
     marginTop: spacing.md,
   },
   cancelLinkText: {

@@ -1,14 +1,21 @@
-import { useState } from "react";
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View, type ViewStyle } from "react-native";
-import { getApiErrorMessage } from "@dentsocia/api-client";
-import type { MicroCompetencyTag } from "@dentsocia/shared-constants";
-import { radii, spacing, typography } from "@dentsocia/ui-tokens";
-import { useTheme } from "../../../store/useThemeStore";
-import { ModalShell } from "../../../components/ModalShell";
-import { Input } from "../../../components/Input";
-import { Button } from "../../../components/Button";
-import { createHub, type HubType } from "../../../services/hubApi";
-import { TagPicker } from "../../../components/TagPicker";
+import { useState } from 'react';
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  type ViewStyle,
+} from 'react-native';
+import { getApiErrorMessage } from '@dentsocia/api-client';
+import type { MicroCompetencyTag } from '@dentsocia/shared-constants';
+import { radii, spacing, typography } from '@dentsocia/ui-tokens';
+import { useTheme } from '../../../store/useThemeStore';
+import { ModalShell } from '../../../components/ModalShell';
+import { Input } from '../../../components/Input';
+import { Button } from '../../../components/Button';
+import { createHub, type HubType } from '../../../services/hubApi';
+import { TagPicker } from '../../../components/TagPicker';
 
 interface CreateHubModalProps {
   visible: boolean;
@@ -17,14 +24,19 @@ interface CreateHubModalProps {
   onCreated: () => void;
 }
 
-const SHEET_HEIGHT: ViewStyle = { maxHeight: "85%" };
+const SHEET_HEIGHT: ViewStyle = { maxHeight: '85%' };
 
-export function CreateHubModal({ visible, onClose, canCreatePaid, onCreated }: CreateHubModalProps) {
+export function CreateHubModal({
+  visible,
+  onClose,
+  canCreatePaid,
+  onCreated,
+}: CreateHubModalProps) {
   const { colors } = useTheme();
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [type, setType] = useState<HubType>("free");
-  const [price, setPrice] = useState("");
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [type, setType] = useState<HubType>('free');
+  const [price, setPrice] = useState('');
   const [specialties, setSpecialties] = useState<MicroCompetencyTag[]>([]);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,97 +71,136 @@ export function CreateHubModal({ visible, onClose, canCreatePaid, onCreated }: C
     }
   }
 
-  const canSubmit = name.trim().length > 0 && (type === "free" || price.trim().length > 0);
+  const canSubmit =
+    name.trim().length > 0 && (type === 'free' || price.trim().length > 0);
 
-  const freeActive = type === "free";
-  const paidActive = type === "paid";
-  const activeTypeButtonStyle = { borderColor: colors.accentGold, backgroundColor: colors.surfaceElevated };
+  const freeActive = type === 'free';
+  const paidActive = type === 'paid';
+  const activeTypeButtonStyle = {
+    borderColor: colors.accentGold,
+    backgroundColor: colors.surfaceElevated,
+  };
   const inactiveTypeButtonStyle = { borderColor: colors.border };
   const freeTextColor = freeActive ? colors.accentGold : colors.textSecondary;
   const paidTextColor = paidActive ? colors.accentGold : colors.textSecondary;
 
   return (
-    <ModalShell visible={visible} onClose={onClose} variant="sheet" contentStyle={SHEET_HEIGHT}>
-          <View style={styles.header}>
-            <Text style={[styles.title, { color: colors.textPrimary }]}>+ Hub Oluştur</Text>
-            <TouchableOpacity onPress={onClose}>
-              <Text style={[styles.closeText, { color: colors.accentGold }]}>Kapat</Text>
-            </TouchableOpacity>
-          </View>
+    <ModalShell
+      visible={visible}
+      onClose={onClose}
+      variant="sheet"
+      contentStyle={SHEET_HEIGHT}
+    >
+      <View style={styles.header}>
+        <Text style={[styles.title, { color: colors.textPrimary }]}>
+          + Hub Oluştur
+        </Text>
+        <TouchableOpacity onPress={onClose}>
+          <Text style={[styles.closeText, { color: colors.accentGold }]}>
+            ← Geri
+          </Text>
+        </TouchableOpacity>
+      </View>
 
-          <ScrollView style={styles.content}>
-            {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
-            <Input style={styles.field} placeholder="Hub adı" value={name} onChangeText={setName} />
-            <Input
-              style={[styles.field, styles.multiline]}
-              placeholder="Açıklama (opsiyonel)"
-              value={description}
-              onChangeText={setDescription}
-              multiline
-            />
+      <ScrollView style={styles.content}>
+        {error ? (
+          <Text style={[styles.error, { color: colors.danger }]}>{error}</Text>
+        ) : null}
+        <Input
+          style={styles.field}
+          placeholder="Hub adı"
+          value={name}
+          onChangeText={setName}
+        />
+        <Input
+          style={[styles.field, styles.multiline]}
+          placeholder="Açıklama (opsiyonel)"
+          value={description}
+          onChangeText={setDescription}
+          multiline
+        />
 
-            <View style={styles.typeRow}>
-              <TouchableOpacity
-                style={[styles.typeButton, freeActive ? activeTypeButtonStyle : inactiveTypeButtonStyle]}
-                onPress={() => setType("free")}
+        <View style={styles.typeRow}>
+          <TouchableOpacity
+            style={[
+              styles.typeButton,
+              freeActive ? activeTypeButtonStyle : inactiveTypeButtonStyle,
+            ]}
+            onPress={() => setType('free')}
+          >
+            <Text
+              style={[
+                styles.typeText,
+                freeActive && styles.typeTextActive,
+                { color: freeTextColor },
+              ]}
+            >
+              Ücretsiz
+            </Text>
+          </TouchableOpacity>
+          {canCreatePaid ? (
+            <TouchableOpacity
+              style={[
+                styles.typeButton,
+                paidActive ? activeTypeButtonStyle : inactiveTypeButtonStyle,
+              ]}
+              onPress={() => setType('paid')}
+            >
+              <Text
+                style={[
+                  styles.typeText,
+                  paidActive && styles.typeTextActive,
+                  { color: paidTextColor },
+                ]}
               >
-                <Text style={[styles.typeText, freeActive && styles.typeTextActive, { color: freeTextColor }]}>
-                  Ücretsiz
-                </Text>
-              </TouchableOpacity>
-              {canCreatePaid ? (
-                <TouchableOpacity
-                  style={[styles.typeButton, paidActive ? activeTypeButtonStyle : inactiveTypeButtonStyle]}
-                  onPress={() => setType("paid")}
-                >
-                  <Text style={[styles.typeText, paidActive && styles.typeTextActive, { color: paidTextColor }]}>
-                    Ücretli
-                  </Text>
-                </TouchableOpacity>
-              ) : null}
-            </View>
+                Ücretli
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
 
-            {type === "paid" ? (
-              <Input
-                style={styles.field}
-                placeholder="Aylık üyelik ücreti (₺)"
-                keyboardType="decimal-pad"
-                value={price}
-                onChangeText={setPrice}
-              />
-            ) : null}
+        {type === 'paid' ? (
+          <Input
+            style={styles.field}
+            placeholder="Aylık üyelik ücreti (₺)"
+            keyboardType="decimal-pad"
+            value={price}
+            onChangeText={setPrice}
+          />
+        ) : null}
 
-            <TagPicker selected={specialties} onChange={setSpecialties} />
+        <TagPicker selected={specialties} onChange={setSpecialties} />
 
-            <Button
-              label="Oluştur"
-              onPress={handleCreate}
-              disabled={!canSubmit}
-              loading={creating}
-              fullWidth
-              style={styles.submitButton}
-            />
-          </ScrollView>
+        <Button
+          label="Oluştur"
+          onPress={handleCreate}
+          disabled={!canSubmit}
+          loading={creating}
+          fullWidth
+          style={styles.submitButton}
+        />
+      </ScrollView>
     </ModalShell>
   );
 }
 
 const styles = StyleSheet.create({
   header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     marginBottom: spacing.md,
   },
   title: {
     fontSize: typography.sizes.md,
     fontWeight: typography.weights.semibold,
+    fontFamily: 'Manrope-Bold',
   },
   closeText: {
     fontSize: typography.sizes.sm,
   },
   content: {
-    maxHeight: "100%",
+    maxHeight: '100%',
   },
   error: {
     marginBottom: spacing.sm,
@@ -159,18 +210,18 @@ const styles = StyleSheet.create({
   },
   multiline: {
     minHeight: 60,
-    textAlignVertical: "top",
+    textAlignVertical: 'top',
   },
   typeRow: {
-    flexDirection: "row",
+    flexDirection: 'row',
     gap: spacing.sm,
     marginBottom: spacing.md,
   },
   typeButton: {
     flex: 1,
-    alignItems: "center",
+    alignItems: 'center',
     paddingVertical: spacing.sm,
-    borderRadius: radii.pill,
+    borderRadius: radii.sm,
     borderWidth: 1,
   },
   typeText: {

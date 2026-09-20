@@ -1,17 +1,21 @@
-import { NavigationContainer, DarkTheme, DefaultTheme } from "@react-navigation/native";
-import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { LoginScreen } from "../features/auth/screens/LoginScreen";
-import { DesignPreviewScreen } from "../features/devPreview/screens/DesignPreviewScreen";
-import { AppDrawer } from "./AppDrawer";
-import { useAuthStore } from "../store/useAuthStore";
-import { useTheme } from "../store/useThemeStore";
+import {
+  NavigationContainer,
+  DarkTheme,
+  DefaultTheme,
+} from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { LoginScreen } from '../features/auth/screens/LoginScreen';
+import { DesignPreviewScreen } from '../features/devPreview/screens/DesignPreviewScreen';
+import { AppDrawer } from './AppDrawer';
+import { useAuthStore } from '../store/useAuthStore';
+import { useTheme } from '../store/useThemeStore';
 
 const Stack = createNativeStackNavigator();
 
 export function RootNavigator() {
-  const isAuthenticated = useAuthStore((state) => Boolean(state.accessToken));
+  const isAuthenticated = useAuthStore(state => Boolean(state.accessToken));
   const { scheme, colors } = useTheme();
-  const base = scheme === "light" ? DefaultTheme : DarkTheme;
+  const base = scheme === 'light' ? DefaultTheme : DarkTheme;
 
   const navigationTheme = {
     ...base,
@@ -37,7 +41,7 @@ export function RootNavigator() {
           <Stack.Screen
             name="DesignPreview"
             component={DesignPreviewScreen}
-            options={{ headerShown: true, title: "Tasarım Önizleme" }}
+            options={{ headerShown: true, title: 'Tasarım Önizleme' }}
           />
         ) : null}
       </Stack.Navigator>

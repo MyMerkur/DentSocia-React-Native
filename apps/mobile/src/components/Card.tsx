@@ -1,8 +1,14 @@
-import { Platform, StyleSheet, View, type StyleProp, type ViewStyle, type ViewProps } from "react-native";
-import { elevation, radii, spacing, type ThemeColors } from "@dentsocia/ui-tokens";
-import { useTheme } from "../store/useThemeStore";
+import {
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+  type ViewProps,
+} from 'react-native';
+import { radii, spacing, type ThemeColors } from '@dentsocia/ui-tokens';
+import { useTheme } from '../store/useThemeStore';
 
-export type CardVariant = "flat" | "elevated" | "glass";
+export type CardVariant = 'flat' | 'elevated' | 'glass';
 
 interface CardProps extends ViewProps {
   variant?: CardVariant;
@@ -12,7 +18,12 @@ interface CardProps extends ViewProps {
 // "glass" gives the translucent surface + border from the glassmorphism token; it does not
 // apply a real backdrop blur — that needs a native blur dependency (e.g. @react-native-community/blur),
 // which isn't added yet. Screens that need the full blurred effect should layer that in when built (Faz 5, #62-#66).
-export function Card({ variant = "flat", style, children, ...rest }: CardProps) {
+export function Card({
+  variant = 'flat',
+  style,
+  children,
+  ...rest
+}: CardProps) {
   const { colors } = useTheme();
   const variantStyle = getVariantStyle(variant, colors);
 
@@ -25,21 +36,19 @@ export function Card({ variant = "flat", style, children, ...rest }: CardProps) 
 
 function getVariantStyle(variant: CardVariant, colors: ThemeColors): ViewStyle {
   switch (variant) {
-    case "elevated":
+    case 'elevated':
       return {
-        backgroundColor: colors.surfaceElevated,
-        ...Platform.select<ViewStyle>({
-          ios: elevation.medium.ios,
-          android: elevation.medium.android,
-        }),
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.borderSubtle,
       };
-    case "glass":
+    case 'glass':
       return {
-        backgroundColor: colors.surfaceGlass,
+        backgroundColor: colors.surface,
         borderWidth: 1,
         borderColor: colors.borderStrong,
       };
-    case "flat":
+    case 'flat':
     default:
       return {
         backgroundColor: colors.surface,
@@ -52,6 +61,6 @@ function getVariantStyle(variant: CardVariant, colors: ThemeColors): ViewStyle {
 const styles = StyleSheet.create({
   base: {
     borderRadius: radii.lg,
-    padding: spacing.lg,
+    padding: spacing.md,
   },
 });

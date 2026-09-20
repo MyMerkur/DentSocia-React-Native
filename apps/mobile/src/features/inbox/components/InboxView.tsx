@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -8,17 +8,17 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-} from "react-native";
-import { MessageCircle } from "lucide-react-native";
-import { getApiErrorMessage } from "@dentsocia/api-client";
-import { radii, spacing, typography } from "@dentsocia/ui-tokens";
-import { useTheme } from "../../../store/useThemeStore";
-import { useAuthStore } from "../../../store/useAuthStore";
-import { getSocket } from "../../../services/socket";
-import { Avatar } from "../../../components/Avatar";
-import { Button } from "../../../components/Button";
-import { BrandSpinner } from "../../../components/BrandSpinner";
-import { EmptyState } from "../../../components/EmptyState";
+} from 'react-native';
+import { MessageCircle } from 'lucide-react-native';
+import { getApiErrorMessage } from '@dentsocia/api-client';
+import { radii, spacing, typography } from '@dentsocia/ui-tokens';
+import { useTheme } from '../../../store/useThemeStore';
+import { useAuthStore } from '../../../store/useAuthStore';
+import { getSocket } from '../../../services/socket';
+import { Avatar } from '../../../components/Avatar';
+import { Button } from '../../../components/Button';
+import { BrandSpinner } from '../../../components/BrandSpinner';
+import { EmptyState } from '../../../components/EmptyState';
 import {
   startThread,
   listThreads,
@@ -28,7 +28,7 @@ import {
   type ThreadContextType,
   type ThreadSummary,
   type MessageItem,
-} from "../../../services/inboxApi";
+} from '../../../services/inboxApi';
 
 interface InboxViewProps {
   // Renders a "Kapat" button in the list header — InboxView is always hosted inside
@@ -36,53 +36,62 @@ interface InboxViewProps {
   // inbox list opened from InboxHeaderButton), so this is effectively always provided.
   onClose?: () => void;
   active?: boolean;
-  startTarget?: { userId: string; context?: { type: ThreadContextType; id?: string } } | null;
+  startTarget?: {
+    userId: string;
+    context?: { type: ThreadContextType; id?: string };
+  } | null;
 }
 
-const CATEGORY_LABELS: Record<"all" | ThreadCategory, string> = {
-  all: "Tümü",
-  job: "İş",
-  case: "Vaka",
-  general: "Genel",
+const CATEGORY_LABELS: Record<'all' | ThreadCategory, string> = {
+  all: 'Tümü',
+  job: 'İş',
+  case: 'Vaka',
+  general: 'Genel',
 };
 
-export function InboxView({ onClose, active = true, startTarget }: InboxViewProps) {
+export function InboxView({
+  onClose,
+  active = true,
+  startTarget,
+}: InboxViewProps) {
   const { colors } = useTheme();
-  const [view, setView] = useState<"list" | "thread">("list");
-  const [categoryFilter, setCategoryFilter] = useState<"all" | ThreadCategory>("all");
+  const [view, setView] = useState<'list' | 'thread'>('list');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | ThreadCategory>(
+    'all',
+  );
   const [threads, setThreads] = useState<ThreadSummary[]>([]);
   const [activeThread, setActiveThread] = useState<ThreadSummary | null>(null);
   const [messages, setMessages] = useState<MessageItem[]>([]);
-  const [messageText, setMessageText] = useState("");
+  const [messageText, setMessageText] = useState('');
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<ScrollView>(null);
-  const currentUserId = useAuthStore((state) => state.user?.id);
+  const currentUserId = useAuthStore(state => state.user?.id);
 
   const loadThreads = useCallback(() => {
     setLoading(true);
     setError(null);
     listThreads()
-      .then((page) => setThreads(page.threads))
-      .catch((err) => setError(getApiErrorMessage(err, "Sohbetler yüklenemedi")))
+      .then(page => setThreads(page.threads))
+      .catch(err => setError(getApiErrorMessage(err, 'Sohbetler yüklenemedi')))
       .finally(() => setLoading(false));
   }, []);
 
   const openThread = useCallback((thread: ThreadSummary) => {
     setActiveThread(thread);
-    setView("thread");
+    setView('thread');
     setLoading(true);
     setError(null);
     listMessages(thread.id)
-      .then((page) => setMessages([...page.messages].reverse()))
-      .catch((err) => setError(getApiErrorMessage(err, "Mesajlar yüklenemedi")))
+      .then(page => setMessages([...page.messages].reverse()))
+      .catch(err => setError(getApiErrorMessage(err, 'Mesajlar yüklenemedi')))
       .finally(() => setLoading(false));
   }, []);
 
   useEffect(() => {
     if (!active) {
-      setView("list");
+      setView('list');
       setActiveThread(null);
       setMessages([]);
       return;
@@ -92,8 +101,8 @@ export function InboxView({ onClose, active = true, startTarget }: InboxViewProp
       setLoading(true);
       setError(null);
       startThread(startTarget.userId, startTarget.context)
-        .then((thread) => openThread(thread))
-        .catch((err) => setError(getApiErrorMessage(err, "Sohbet başlatılamadı")))
+        .then(thread => openThread(thread))
+        .catch(err => setError(getApiErrorMessage(err, 'Sohbet başlatılamadı')))
         .finally(() => setLoading(false));
       return;
     }
@@ -102,7 +111,7 @@ export function InboxView({ onClose, active = true, startTarget }: InboxViewProp
   }, [active, startTarget, loadThreads, openThread]);
 
   useEffect(() => {
-    if (!active || view !== "thread" || !activeThread) {
+    if (!active || view !== 'thread' || !activeThread) {
       return;
     }
 
@@ -118,9 +127,9 @@ export function InboxView({ onClose, active = true, startTarget }: InboxViewProp
       setMessages((current) => [...current, payload.message]);
     }
 
-    socket.on("message:new", handleNewMessage);
+    socket.on('message:new', handleNewMessage);
     return () => {
-      socket.off("message:new", handleNewMessage);
+      socket.off('message:new', handleNewMessage);
     };
   }, [active, view, activeThread]);
 
@@ -153,42 +162,61 @@ export function InboxView({ onClose, active = true, startTarget }: InboxViewProp
     loadThreads();
   }
 
-  const filteredThreads = threads.filter((thread) => categoryFilter === "all" || thread.category === categoryFilter);
+  const filteredThreads = threads.filter(
+    thread => categoryFilter === 'all' || thread.category === categoryFilter,
+  );
 
   return (
-    <KeyboardAvoidingView style={styles.flexFill} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView
+      style={styles.flexFill}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
       <View style={styles.header}>
-        {view === "thread" ? (
+        {view === 'thread' ? (
           <TouchableOpacity onPress={handleBack}>
-            <Text style={[styles.closeText, { color: colors.accentGold }]}>← Geri</Text>
+            <Text style={[styles.closeText, { color: colors.accentGold }]}>
+              ← Geri
+            </Text>
           </TouchableOpacity>
         ) : (
-          <Text style={[styles.title, { color: colors.textPrimary }]}>Mesajlar</Text>
+          <Text style={[styles.title, { color: colors.textPrimary }]}>
+            Mesajlar
+          </Text>
         )}
-        {view === "thread" ? (
-          <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1}>
+        {view === 'thread' ? (
+          <Text
+            style={[styles.title, { color: colors.textPrimary }]}
+            numberOfLines={1}
+          >
             {activeThread?.participant.displayName}
           </Text>
         ) : null}
         {onClose ? (
           <TouchableOpacity onPress={handleCloseSheet}>
-            <Text style={[styles.closeText, { color: colors.accentGold }]}>Kapat</Text>
+            <Text style={[styles.closeText, { color: colors.accentGold }]}>
+              ← Geri
+            </Text>
           </TouchableOpacity>
         ) : null}
       </View>
 
-      {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
+      {error ? (
+        <Text style={[styles.error, { color: colors.danger }]}>{error}</Text>
+      ) : null}
 
-      {view === "list" ? (
+      {view === 'list' ? (
         <>
           <View style={styles.filterRow}>
-            {(["all", "job", "case", "general"] as const).map((category) => (
+            {(['all', 'job', 'case', 'general'] as const).map(category => (
               <TouchableOpacity
                 key={category}
                 style={[
                   styles.filterChip,
                   { borderColor: colors.border },
-                  categoryFilter === category && { backgroundColor: colors.accentGold, borderColor: colors.accentGold },
+                  categoryFilter === category && {
+                    backgroundColor: colors.accentGold,
+                    borderColor: colors.accentGold,
+                  },
                 ]}
                 onPress={() => setCategoryFilter(category)}
               >
@@ -196,7 +224,10 @@ export function InboxView({ onClose, active = true, startTarget }: InboxViewProp
                   style={[
                     styles.filterChipText,
                     { color: colors.textSecondary },
-                    categoryFilter === category && { color: colors.background, fontWeight: typography.weights.semibold },
+                    categoryFilter === category && {
+                      color: colors.background,
+                      fontWeight: typography.weights.semibold,
+                    },
                   ]}
                 >
                   {CATEGORY_LABELS[category]}
@@ -212,31 +243,65 @@ export function InboxView({ onClose, active = true, startTarget }: InboxViewProp
           ) : (
             <ScrollView>
               {filteredThreads.length === 0 ? (
-                <EmptyState icon={MessageCircle} title="Henüz bir sohbetin yok" />
+                <EmptyState
+                  icon={MessageCircle}
+                  title="Henüz bir sohbetin yok"
+                />
               ) : null}
-              {filteredThreads.map((thread) => (
+              {filteredThreads.map(thread => (
                 <TouchableOpacity
                   key={thread.id}
                   style={[styles.threadRow, { borderTopColor: colors.border }]}
                   onPress={() => openThread(thread)}
                 >
-                  <Avatar name={thread.participant.displayName} imageUrl={thread.participant.avatarUrl} size="md" />
+                  <Avatar
+                    name={thread.participant.displayName}
+                    imageUrl={thread.participant.avatarUrl}
+                    size="md"
+                  />
                   <View style={styles.threadContent}>
                     <View style={styles.threadHeader}>
-                      <Text style={[styles.threadName, { color: colors.textPrimary }]} numberOfLines={1}>
+                      <Text
+                        style={[
+                          styles.threadName,
+                          { color: colors.textPrimary },
+                        ]}
+                        numberOfLines={1}
+                      >
                         {thread.participant.displayName}
                       </Text>
-                      <Text style={[styles.categoryTag, { color: colors.textSecondary, borderColor: colors.border }]}>
+                      <Text
+                        style={[
+                          styles.categoryTag,
+                          {
+                            color: colors.textSecondary,
+                            borderColor: colors.border,
+                          },
+                        ]}
+                      >
                         {CATEGORY_LABELS[thread.category]}
                       </Text>
                     </View>
-                    <Text style={[styles.threadPreview, { color: colors.textSecondary }]} numberOfLines={1}>
+                    <Text
+                      style={[
+                        styles.threadPreview,
+                        { color: colors.textSecondary },
+                      ]}
+                      numberOfLines={1}
+                    >
                       {thread.lastMessagePreview}
                     </Text>
                   </View>
                   {thread.unreadCount > 0 ? (
-                    <View style={[styles.badge, { backgroundColor: colors.danger }]}>
-                      <Text style={styles.badgeText}>{thread.unreadCount > 9 ? "9+" : thread.unreadCount}</Text>
+                    <View
+                      style={[
+                        styles.badge,
+                        { backgroundColor: colors.accentBlue },
+                      ]}
+                    >
+                      <Text style={styles.badgeText}>
+                        {thread.unreadCount > 9 ? '9+' : thread.unreadCount}
+                      </Text>
                     </View>
                   ) : null}
                 </TouchableOpacity>
@@ -253,19 +318,40 @@ export function InboxView({ onClose, active = true, startTarget }: InboxViewProp
           ) : (
             <ScrollView
               ref={scrollRef}
-              onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
+              onContentSizeChange={() =>
+                scrollRef.current?.scrollToEnd({ animated: true })
+              }
               style={styles.messagesScroll}
             >
-              {messages.map((message) => (
+              {messages.map(message => (
                 <View
                   key={message.id}
                   style={[
                     styles.bubble,
-                    message.senderId === currentUserId ? styles.bubbleOwn : styles.bubbleOther,
-                    { backgroundColor: message.senderId === currentUserId ? colors.accentBlue : colors.surfaceElevated },
+                    message.senderId === currentUserId
+                      ? styles.bubbleOwn
+                      : styles.bubbleOther,
+                    {
+                      backgroundColor:
+                        message.senderId === currentUserId
+                          ? colors.accentBlue
+                          : colors.surfaceElevated,
+                    },
                   ]}
                 >
-                  <Text style={[styles.bubbleText, { color: colors.textPrimary }]}>{message.body}</Text>
+                  <Text
+                    style={[
+                      styles.bubbleText,
+                      {
+                        color:
+                          message.senderId === currentUserId
+                            ? colors.textOnAccent
+                            : colors.textPrimary,
+                      },
+                    ]}
+                  >
+                    {message.body}
+                  </Text>
                 </View>
               ))}
             </ScrollView>
@@ -273,14 +359,23 @@ export function InboxView({ onClose, active = true, startTarget }: InboxViewProp
 
           <View style={styles.composerRow}>
             <TextInput
-              style={[styles.composerInput, { borderColor: colors.border, color: colors.textPrimary }]}
+              style={[
+                styles.composerInput,
+                { borderColor: colors.border, color: colors.textPrimary },
+              ]}
               placeholder="Bir mesaj yaz..."
               placeholderTextColor={colors.textSecondary}
               value={messageText}
               onChangeText={setMessageText}
               multiline
             />
-            <Button label="Gönder" onPress={handleSend} loading={sending} variant="gold" size="sm" />
+            <Button
+              label="Gönder"
+              onPress={handleSend}
+              loading={sending}
+              variant="gold"
+              size="sm"
+            />
           </View>
         </>
       )}
@@ -293,9 +388,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     marginBottom: spacing.md,
     gap: spacing.sm,
   },
@@ -303,24 +398,25 @@ const styles = StyleSheet.create({
     fontSize: typography.sizes.md,
     fontWeight: typography.weights.semibold,
     flexShrink: 1,
+    fontFamily: 'Manrope-Bold',
   },
   closeText: {
     fontSize: typography.sizes.sm,
   },
   loader: {
-    alignItems: "center",
+    alignItems: 'center',
     marginVertical: spacing.xl,
   },
   error: {
     marginBottom: spacing.sm,
   },
   filterRow: {
-    flexDirection: "row",
+    flexDirection: 'row',
     gap: spacing.xs,
     marginBottom: spacing.md,
   },
   filterChip: {
-    borderRadius: radii.pill,
+    borderRadius: radii.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderWidth: 1,
@@ -330,8 +426,8 @@ const styles = StyleSheet.create({
     fontWeight: typography.weights.medium,
   },
   threadRow: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.sm,
     borderTopWidth: 1,
     paddingVertical: spacing.md,
@@ -340,14 +436,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   threadHeader: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: spacing.xs,
   },
   threadName: {
     fontSize: typography.sizes.md,
     fontWeight: typography.weights.medium,
     flexShrink: 1,
+    fontFamily: 'Manrope-Bold',
   },
   categoryTag: {
     fontSize: 10,
@@ -358,18 +455,20 @@ const styles = StyleSheet.create({
   threadPreview: {
     fontSize: typography.sizes.sm,
     marginTop: 2,
+    fontFamily: 'Manrope-Regular',
+    lineHeight: 22,
   },
   badge: {
     marginLeft: spacing.xs,
     minWidth: 18,
     height: 18,
-    borderRadius: radii.pill,
-    alignItems: "center",
-    justifyContent: "center",
+    borderRadius: radii.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingHorizontal: 4,
   },
   badgeText: {
-    color: "#FFFFFF",
+    color: '#FFFFFF',
     fontSize: 10,
     fontWeight: typography.weights.semibold,
   },
@@ -377,24 +476,24 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   bubble: {
-    maxWidth: "80%",
+    maxWidth: '80%',
     borderRadius: radii.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     marginBottom: spacing.sm,
   },
   bubbleOwn: {
-    alignSelf: "flex-end",
+    alignSelf: 'flex-end',
   },
   bubbleOther: {
-    alignSelf: "flex-start",
+    alignSelf: 'flex-start',
   },
   bubbleText: {
     fontSize: typography.sizes.sm,
   },
   composerRow: {
-    flexDirection: "row",
-    alignItems: "flex-end",
+    flexDirection: 'row',
+    alignItems: 'flex-end',
     gap: spacing.sm,
     marginTop: spacing.sm,
   },

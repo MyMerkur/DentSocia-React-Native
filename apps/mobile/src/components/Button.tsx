@@ -1,10 +1,32 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import { duration, fontFamilies, radii, spacing, type ThemeColors } from "@dentsocia/ui-tokens";
-import { useTheme } from "../store/useThemeStore";
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
+import {
+  duration,
+  fontFamilies,
+  radii,
+  spacing,
+  type ThemeColors,
+} from '@dentsocia/ui-tokens';
+import { useTheme } from '../store/useThemeStore';
 
-export type ButtonVariant = "primary" | "gold" | "secondary" | "ghost" | "danger";
-export type ButtonSize = "sm" | "md" | "lg";
+export type ButtonVariant =
+  | 'primary'
+  | 'gold'
+  | 'secondary'
+  | 'ghost'
+  | 'danger';
+export type ButtonSize = 'sm' | 'md' | 'lg';
 
 interface ButtonProps {
   label: string;
@@ -17,10 +39,33 @@ interface ButtonProps {
   style?: StyleProp<ViewStyle>;
 }
 
-const SIZE_STYLES: Record<ButtonSize, { paddingVertical: number; paddingHorizontal: number; fontSize: number; radius: number }> = {
-  sm: { paddingVertical: 9, paddingHorizontal: spacing.md, fontSize: 13, radius: radii.sm },
-  md: { paddingVertical: 13, paddingHorizontal: spacing.lg, fontSize: 14, radius: radii.md },
-  lg: { paddingVertical: 16, paddingHorizontal: spacing.xl, fontSize: 15, radius: radii.md + 2 },
+const SIZE_STYLES: Record<
+  ButtonSize,
+  {
+    paddingVertical: number;
+    paddingHorizontal: number;
+    fontSize: number;
+    radius: number;
+  }
+> = {
+  sm: {
+    paddingVertical: 9,
+    paddingHorizontal: spacing.md,
+    fontSize: 13,
+    radius: radii.sm,
+  },
+  md: {
+    paddingVertical: 13,
+    paddingHorizontal: spacing.lg,
+    fontSize: 14,
+    radius: radii.md,
+  },
+  lg: {
+    paddingVertical: 16,
+    paddingHorizontal: spacing.xl,
+    fontSize: 15,
+    radius: radii.md + 2,
+  },
 };
 
 interface VariantColors {
@@ -31,44 +76,47 @@ interface VariantColors {
   border?: string;
 }
 
-function getVariantColors(variant: ButtonVariant, colors: ThemeColors): VariantColors {
+function getVariantColors(
+  variant: ButtonVariant,
+  colors: ThemeColors,
+): VariantColors {
   switch (variant) {
-    case "primary":
+    case 'primary':
       return {
         background: colors.accentBlue,
         backgroundPressed: colors.accentBluePressed,
         backgroundDisabled: colors.accentBlueDisabled,
-        text: "#FFFFFF",
+        text: colors.textOnAccent,
       };
-    case "gold":
+    case 'gold':
       return {
         background: colors.accentGold,
         backgroundPressed: colors.accentGoldPressed,
         backgroundDisabled: colors.accentGoldDisabled,
         text: colors.textOnAccent,
       };
-    case "secondary":
+    case 'secondary':
       return {
-        background: "transparent",
+        background: 'transparent',
         backgroundPressed: colors.surfaceElevated,
-        backgroundDisabled: "transparent",
+        backgroundDisabled: 'transparent',
         text: colors.textPrimary,
         border: colors.borderSubtle,
       };
-    case "ghost":
+    case 'ghost':
       return {
-        background: "transparent",
-        backgroundPressed: "rgba(61, 139, 255, 0.08)",
-        backgroundDisabled: "transparent",
+        background: 'transparent',
+        backgroundPressed: 'rgba(61, 139, 255, 0.08)',
+        backgroundDisabled: 'transparent',
         text: colors.accentBlue,
       };
-    case "danger":
+    case 'danger':
       return {
-        background: "transparent",
-        backgroundPressed: "rgba(255, 92, 92, 0.08)",
-        backgroundDisabled: "transparent",
+        background: 'transparent',
+        backgroundPressed: 'rgba(255, 92, 92, 0.08)',
+        backgroundDisabled: 'transparent',
         text: colors.danger,
-        border: "rgba(255, 92, 92, 0.35)",
+        border: 'rgba(255, 92, 92, 0.35)',
       };
   }
 }
@@ -76,8 +124,8 @@ function getVariantColors(variant: ButtonVariant, colors: ThemeColors): VariantC
 export function Button({
   label,
   onPress,
-  variant = "primary",
-  size = "md",
+  variant = 'primary',
+  size = 'md',
   disabled = false,
   loading = false,
   fullWidth = false,
@@ -90,12 +138,12 @@ export function Button({
   const pressedValue = useSharedValue(0);
 
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: 1 - pressedValue.value * 0.04 }],
+    transform: [{ scale: 1 - pressedValue.value * 0.015 }],
     backgroundColor: isDisabled
       ? variantColors.backgroundDisabled
       : pressedValue.value
-        ? variantColors.backgroundPressed
-        : variantColors.background,
+      ? variantColors.backgroundPressed
+      : variantColors.background,
   }));
   const borderStyle: ViewStyle = {
     borderWidth: variantColors.border ? 1.5 : 0,
@@ -149,15 +197,16 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 44,
   },
   fullWidth: {
-    width: "100%",
+    width: '100%',
   },
   label: {
-    fontFamily: fontFamilies.extrabold,
+    fontFamily: fontFamilies.bold,
   },
   labelDisabled: {
     opacity: 0.5,

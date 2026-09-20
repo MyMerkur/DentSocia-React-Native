@@ -1,18 +1,34 @@
-import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { Users } from "lucide-react-native";
-import { getApiErrorMessage } from "@dentsocia/api-client";
-import { radii, spacing, typography, type ThemeColors } from "@dentsocia/ui-tokens";
-import { useTheme } from "../../../store/useThemeStore";
-import { getMe, type UserProfile } from "../../../services/profileApi";
-import { discoverHubs, listMyHubs, listManagedHubs, type HubItem } from "../../../services/hubApi";
-import { HubDetailModal } from "../components/HubDetailModal";
-import { CreateHubModal } from "../components/CreateHubModal";
-import { Card } from "../../../components/Card";
-import { EmptyState } from "../../../components/EmptyState";
-import { SkeletonRow } from "../../../components/Skeleton";
+import { useEffect, useState } from 'react';
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { Users } from 'lucide-react-native';
+import { getApiErrorMessage } from '@dentsocia/api-client';
+import {
+  radii,
+  spacing,
+  typography,
+  type ThemeColors,
+} from '@dentsocia/ui-tokens';
+import { useTheme } from '../../../store/useThemeStore';
+import { getMe, type UserProfile } from '../../../services/profileApi';
+import {
+  discoverHubs,
+  listMyHubs,
+  listManagedHubs,
+  type HubItem,
+} from '../../../services/hubApi';
+import { HubDetailModal } from '../components/HubDetailModal';
+import { CreateHubModal } from '../components/CreateHubModal';
+import { Card } from '../../../components/Card';
+import { EmptyState } from '../../../components/EmptyState';
+import { SkeletonRow } from '../../../components/Skeleton';
 
-type HubsTab = "discover" | "mine" | "managed";
+type HubsTab = 'discover' | 'mine' | 'managed';
 
 const PAID_HUB_CREATION_KYC_LEVEL = 4;
 
@@ -23,7 +39,7 @@ function getTabTextColor(isActive: boolean, colors: ThemeColors): string {
 export function HubsScreen() {
   const { colors } = useTheme();
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [activeTab, setActiveTab] = useState<HubsTab>("discover");
+  const [activeTab, setActiveTab] = useState<HubsTab>('discover');
   const [hubs, setHubs] = useState<HubItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,55 +88,70 @@ export function HubsScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.header}>
-        <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>Hubs</Text>
+        <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
+          Topluluklar
+        </Text>
         {profile && profile.kycLevel >= 1 ? (
           <TouchableOpacity
             style={[styles.createButton, { borderColor: colors.accentGold }]}
             onPress={() => setCreateVisible(true)}
           >
-            <Text style={[styles.createButtonText, { color: colors.accentGold }]}>+ Hub Oluştur</Text>
+            <Text
+              style={[styles.createButtonText, { color: colors.accentGold }]}
+            >
+              + Topluluk oluştur
+            </Text>
           </TouchableOpacity>
         ) : null}
       </View>
 
       <View style={[styles.tabBar, { borderBottomColor: colors.border }]}>
         <TouchableOpacity
-          style={[styles.tabButton, activeTab === "discover" && activeTabBorderStyle]}
-          onPress={() => setActiveTab("discover")}
+          style={[
+            styles.tabButton,
+            activeTab === 'discover' && activeTabBorderStyle,
+          ]}
+          onPress={() => setActiveTab('discover')}
         >
           <Text
             style={[
               styles.tabText,
-              activeTab === "discover" && styles.tabTextActive,
-              { color: getTabTextColor(activeTab === "discover", colors) },
+              activeTab === 'discover' && styles.tabTextActive,
+              { color: getTabTextColor(activeTab === 'discover', colors) },
             ]}
           >
             Keşfet
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={[styles.tabButton, activeTab === "mine" && activeTabBorderStyle]}
-          onPress={() => setActiveTab("mine")}
+          style={[
+            styles.tabButton,
+            activeTab === 'mine' && activeTabBorderStyle,
+          ]}
+          onPress={() => setActiveTab('mine')}
         >
           <Text
             style={[
               styles.tabText,
-              activeTab === "mine" && styles.tabTextActive,
-              { color: getTabTextColor(activeTab === "mine", colors) },
+              activeTab === 'mine' && styles.tabTextActive,
+              { color: getTabTextColor(activeTab === 'mine', colors) },
             ]}
           >
-            Hublarım
+            Üyeliklerim
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={[styles.tabButton, activeTab === "managed" && activeTabBorderStyle]}
-          onPress={() => setActiveTab("managed")}
+          style={[
+            styles.tabButton,
+            activeTab === 'managed' && activeTabBorderStyle,
+          ]}
+          onPress={() => setActiveTab('managed')}
         >
           <Text
             style={[
               styles.tabText,
-              activeTab === "managed" && styles.tabTextActive,
-              { color: getTabTextColor(activeTab === "managed", colors) },
+              activeTab === 'managed' && styles.tabTextActive,
+              { color: getTabTextColor(activeTab === 'managed', colors) },
             ]}
           >
             Yönettiklerim
@@ -128,7 +159,9 @@ export function HubsScreen() {
         </TouchableOpacity>
       </View>
 
-      {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
+      {error ? (
+        <Text style={[styles.error, { color: colors.danger }]}>{error}</Text>
+      ) : null}
 
       {loading ? (
         <View style={styles.skeletonList}>
@@ -138,18 +171,36 @@ export function HubsScreen() {
       ) : (
         <ScrollView style={styles.content}>
           {hubs.length === 0 ? (
-            <EmptyState icon={Users} title="Henüz Hub yok" description="Keşfet sekmesinden yeni Hub'lara göz atabilirsin." />
+            <EmptyState
+              icon={Users}
+              title="Henüz topluluk yok"
+              description="Keşfet sekmesinden topluluklara göz atabilirsin."
+            />
           ) : (
-            hubs.map((hub) => (
-              <TouchableOpacity key={hub.id} onPress={() => setSelectedHubId(hub.id)}>
+            hubs.map(hub => (
+              <TouchableOpacity
+                key={hub.id}
+                onPress={() => setSelectedHubId(hub.id)}
+              >
                 <Card variant="elevated" style={styles.card}>
-                  <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>{hub.name}</Text>
+                  <Text
+                    style={[styles.cardTitle, { color: colors.textPrimary }]}
+                  >
+                    {hub.name}
+                  </Text>
                   {hub.description ? (
-                    <Text style={[styles.cardBody, { color: colors.textSecondary }]}>{hub.description}</Text>
+                    <Text
+                      style={[styles.cardBody, { color: colors.textSecondary }]}
+                    >
+                      {hub.description}
+                    </Text>
                   ) : null}
-                  <Text style={[styles.cardMeta, { color: colors.textSecondary }]}>
-                    {hub.memberCount} üye · {hub.type === "paid" ? `₺${hub.price}/ay` : "Ücretsiz"}
-                    {hub.isMember ? " · Üyesiniz" : ""}
+                  <Text
+                    style={[styles.cardMeta, { color: colors.textSecondary }]}
+                  >
+                    {hub.memberCount} üye ·{' '}
+                    {hub.type === 'paid' ? `₺${hub.price}/ay` : 'Ücretsiz'}
+                    {hub.isMember ? ' · Üyesiniz' : ''}
                   </Text>
                 </Card>
               </TouchableOpacity>
@@ -178,18 +229,19 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     margin: spacing.md,
     marginBottom: spacing.sm,
   },
   headerTitle: {
     fontSize: typography.sizes.lg,
     fontWeight: typography.weights.semibold,
+    fontFamily: 'Manrope-Bold',
   },
   createButton: {
-    borderRadius: radii.pill,
+    borderRadius: radii.sm,
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.md,
     borderWidth: 1,
@@ -199,20 +251,21 @@ const styles = StyleSheet.create({
     fontWeight: typography.weights.semibold,
   },
   tabBar: {
-    flexDirection: "row",
+    flexDirection: 'row',
     borderBottomWidth: 1,
     marginHorizontal: spacing.md,
   },
   tabButton: {
     flex: 1,
-    alignItems: "center",
+    alignItems: 'center',
     paddingVertical: spacing.sm,
     borderBottomWidth: 2,
-    borderBottomColor: "transparent",
+    borderBottomColor: 'transparent',
   },
   tabText: {
     fontSize: typography.sizes.sm,
     fontWeight: typography.weights.medium,
+    fontFamily: 'Manrope-Bold',
   },
   tabTextActive: {
     fontWeight: typography.weights.semibold,
@@ -231,15 +284,18 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   card: {
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
   },
   cardTitle: {
-    fontSize: typography.sizes.md,
+    fontSize: 18,
     fontWeight: typography.weights.semibold,
+    fontFamily: 'Manrope-Bold',
   },
   cardBody: {
-    fontSize: typography.sizes.sm,
+    fontSize: 13,
     marginTop: spacing.xs,
+    fontFamily: 'Manrope-Regular',
+    lineHeight: 22,
   },
   cardMeta: {
     fontSize: typography.sizes.xs,

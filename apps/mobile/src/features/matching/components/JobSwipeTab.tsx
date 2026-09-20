@@ -1,32 +1,37 @@
-import { useCallback, useEffect, useState } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
-import { RefreshCw } from "lucide-react-native";
-import { getApiErrorMessage } from "@dentsocia/api-client";
-import { spacing, typography } from "@dentsocia/ui-tokens";
-import { getJobSwipeFeed, swipeJob, type SwipeJobCard } from "../../../services/matchingApi";
-import type { ThreadContextType } from "../../../services/inboxApi";
-import { SwipeCard } from "./SwipeCard";
-import { InboxModal } from "../../inbox/components/InboxModal";
-import { useTheme } from "../../../store/useThemeStore";
-import { Badge } from "../../../components/Badge";
-import { EmptyState } from "../../../components/EmptyState";
-import { Skeleton } from "../../../components/Skeleton";
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, StyleSheet, Text, View } from 'react-native';
+import { RefreshCw } from 'lucide-react-native';
+import { getApiErrorMessage } from '@dentsocia/api-client';
+import { spacing, typography } from '@dentsocia/ui-tokens';
+import {
+  getJobSwipeFeed,
+  swipeJob,
+  type SwipeJobCard,
+} from '../../../services/matchingApi';
+import type { ThreadContextType } from '../../../services/inboxApi';
+import { SwipeCard } from './SwipeCard';
+import { InboxModal } from '../../inbox/components/InboxModal';
+import { useTheme } from '../../../store/useThemeStore';
+import { Badge } from '../../../components/Badge';
+import { EmptyState } from '../../../components/EmptyState';
+import { Skeleton } from '../../../components/Skeleton';
 
 export function JobSwipeTab() {
   const { colors } = useTheme();
   const [deck, setDeck] = useState<SwipeJobCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [chatTarget, setChatTarget] = useState<{ userId: string; context: { type: ThreadContextType; id: string } } | null>(
-    null,
-  );
+  const [chatTarget, setChatTarget] = useState<{
+    userId: string;
+    context: { type: ThreadContextType; id: string };
+  } | null>(null);
 
   const load = useCallback(() => {
     setLoading(true);
     setError(null);
     getJobSwipeFeed()
       .then(setDeck)
-      .catch((err) => setError(getApiErrorMessage(err, "İlanlar yüklenemedi")))
+      .catch(err => setError(getApiErrorMessage(err, 'İlanlar yüklenemedi')))
       .finally(() => setLoading(false));
   }, []);
 
@@ -80,29 +85,42 @@ export function JobSwipeTab() {
     <View style={styles.container}>
       <SwipeCard
         key={current.id}
-        onSwipeLeft={() => handleSwipe(current, "left")}
-        onSwipeRight={() => handleSwipe(current, "right")}
+        onSwipeLeft={() => handleSwipe(current, 'left')}
+        onSwipeRight={() => handleSwipe(current, 'right')}
       >
-        <Text style={[styles.title, { color: colors.textPrimary }]}>{current.title}</Text>
-        <Text style={[styles.employer, { color: colors.accentGold }]}>{current.employer.displayName}</Text>
+        <Text style={[styles.title, { color: colors.textPrimary }]}>
+          {current.title}
+        </Text>
+        <Text style={[styles.employer, { color: colors.accentGold }]}>
+          {current.employer.displayName}
+        </Text>
         {current.location ? (
-          <Text style={[styles.location, { color: colors.textSecondary }]}>{current.location}</Text>
+          <Text style={[styles.location, { color: colors.textSecondary }]}>
+            {current.location}
+          </Text>
         ) : null}
         {current.description ? (
-          <Text style={[styles.description, { color: colors.textSecondary }]} numberOfLines={6}>
+          <Text
+            style={[styles.description, { color: colors.textSecondary }]}
+            numberOfLines={6}
+          >
             {current.description}
           </Text>
         ) : null}
         {current.specialties.length > 0 ? (
           <View style={styles.tagRow}>
-            {current.specialties.map((tag) => (
+            {current.specialties.map(tag => (
               <Badge key={tag} label={tag} variant="neutral" />
             ))}
           </View>
         ) : null}
       </SwipeCard>
 
-      <InboxModal visible={chatTarget !== null} onClose={() => setChatTarget(null)} startTarget={chatTarget} />
+      <InboxModal
+        visible={chatTarget !== null}
+        onClose={() => setChatTarget(null)}
+        startTarget={chatTarget}
+      />
     </View>
   );
 }
@@ -117,13 +135,14 @@ const styles = StyleSheet.create({
   },
   centered: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
     paddingHorizontal: spacing.xl,
   },
   title: {
     fontSize: typography.sizes.lg,
     fontWeight: typography.weights.semibold,
+    fontFamily: 'Manrope-Bold',
   },
   employer: {
     fontSize: typography.sizes.md,
@@ -133,14 +152,18 @@ const styles = StyleSheet.create({
   location: {
     fontSize: typography.sizes.sm,
     marginTop: 2,
+    fontFamily: 'Manrope-Regular',
+    lineHeight: 22,
   },
   description: {
     fontSize: typography.sizes.sm,
     marginTop: spacing.md,
+    fontFamily: 'Manrope-Regular',
+    lineHeight: 22,
   },
   tagRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.xs,
     marginTop: spacing.md,
   },

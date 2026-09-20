@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState } from 'react';
 import {
   Image,
   ScrollView,
@@ -7,20 +7,20 @@ import {
   TouchableOpacity,
   View,
   type ViewStyle,
-} from "react-native";
-import { getApiErrorMessage } from "@dentsocia/api-client";
-import { radii, spacing, typography } from "@dentsocia/ui-tokens";
-import { useTheme } from "../../../store/useThemeStore";
-import { ModalShell } from "../../../components/ModalShell";
-import { Button } from "../../../components/Button";
-import { BrandSpinner } from "../../../components/BrandSpinner";
+} from 'react-native';
+import { getApiErrorMessage } from '@dentsocia/api-client';
+import { radii, spacing, typography } from '@dentsocia/ui-tokens';
+import { useTheme } from '../../../store/useThemeStore';
+import { ModalShell } from '../../../components/ModalShell';
+import { Button } from '../../../components/Button';
+import { BrandSpinner } from '../../../components/BrandSpinner';
 import {
   getInstagramStatus,
   listInstagramMedia,
   disconnectInstagram,
   type InstagramMediaItem,
-} from "../../../services/instagramApi";
-import { InstagramConnectWebView } from "./InstagramConnectWebView";
+} from '../../../services/instagramApi';
+import { InstagramConnectWebView } from './InstagramConnectWebView';
 
 interface InstagramImportModalProps {
   visible: boolean;
@@ -28,9 +28,13 @@ interface InstagramImportModalProps {
   onSelect: (media: { mediaUrl: string; caption: string }) => void;
 }
 
-const SHEET_HEIGHT: ViewStyle = { maxHeight: "85%" };
+const SHEET_HEIGHT: ViewStyle = { maxHeight: '85%' };
 
-export function InstagramImportModal({ visible, onClose, onSelect }: InstagramImportModalProps) {
+export function InstagramImportModal({
+  visible,
+  onClose,
+  onSelect,
+}: InstagramImportModalProps) {
   const { colors } = useTheme();
   const titleStyle = { color: colors.textPrimary };
   const closeTextStyle = { color: colors.accentGold };
@@ -91,73 +95,101 @@ export function InstagramImportModal({ visible, onClose, onSelect }: InstagramIm
   }
 
   return (
-    <ModalShell visible={visible} onClose={onClose} variant="sheet" contentStyle={SHEET_HEIGHT}>
-          <View style={styles.header}>
-            <Text style={[styles.title, titleStyle]}>Instagram'dan İçe Aktar</Text>
-            <TouchableOpacity onPress={onClose}>
-              <Text style={[styles.closeText, closeTextStyle]}>Kapat</Text>
-            </TouchableOpacity>
-          </View>
+    <ModalShell
+      visible={visible}
+      onClose={onClose}
+      variant="sheet"
+      contentStyle={SHEET_HEIGHT}
+    >
+      <View style={styles.header}>
+        <Text style={[styles.title, titleStyle]}>Instagram'dan İçe Aktar</Text>
+        <TouchableOpacity onPress={onClose}>
+          <Text style={[styles.closeText, closeTextStyle]}>← Geri</Text>
+        </TouchableOpacity>
+      </View>
 
-          {connecting ? (
-            <InstagramConnectWebView onDone={handleConnectDone} />
-          ) : loading ? (
-            <View style={styles.loader}><BrandSpinner /></View>
-          ) : (
-            <View style={styles.content}>
-              {error ? <Text style={[styles.error, errorStyle]}>{error}</Text> : null}
+      {connecting ? (
+        <InstagramConnectWebView onDone={handleConnectDone} />
+      ) : loading ? (
+        <View style={styles.loader}>
+          <BrandSpinner />
+        </View>
+      ) : (
+        <View style={styles.content}>
+          {error ? (
+            <Text style={[styles.error, errorStyle]}>{error}</Text>
+          ) : null}
 
-              {connected === false ? (
-                <Button label="Instagram Hesabını Bağla" onPress={() => setConnecting(true)} fullWidth />
-              ) : null}
+          {connected === false ? (
+            <Button
+              label="Instagram Hesabını Bağla"
+              onPress={() => setConnecting(true)}
+              fullWidth
+            />
+          ) : null}
 
-              {connected === true ? (
-                <>
-                  <TouchableOpacity onPress={handleDisconnect} disabled={disconnecting}>
-                    <Text style={[styles.disconnectLink, disconnectLinkStyle]}>
-                      {disconnecting ? "Kaldırılıyor…" : "Bağlantıyı Kaldır"}
-                    </Text>
-                  </TouchableOpacity>
-                  <ScrollView contentContainerStyle={styles.mediaGrid}>
-                    {media.map((item) => (
-                      <TouchableOpacity
-                        key={item.id}
-                        style={styles.mediaItem}
-                        onPress={() => onSelect({ mediaUrl: item.mediaUrl, caption: item.caption })}
+          {connected === true ? (
+            <>
+              <TouchableOpacity
+                onPress={handleDisconnect}
+                disabled={disconnecting}
+              >
+                <Text style={[styles.disconnectLink, disconnectLinkStyle]}>
+                  {disconnecting ? 'Kaldırılıyor…' : 'Bağlantıyı Kaldır'}
+                </Text>
+              </TouchableOpacity>
+              <ScrollView contentContainerStyle={styles.mediaGrid}>
+                {media.map(item => (
+                  <TouchableOpacity
+                    key={item.id}
+                    style={styles.mediaItem}
+                    onPress={() =>
+                      onSelect({
+                        mediaUrl: item.mediaUrl,
+                        caption: item.caption,
+                      })
+                    }
+                  >
+                    <Image
+                      source={{ uri: item.mediaUrl }}
+                      style={[styles.mediaThumbnail, mediaThumbnailStyle]}
+                    />
+                    {item.caption ? (
+                      <Text
+                        style={[styles.mediaCaption, mediaCaptionStyle]}
+                        numberOfLines={2}
                       >
-                        <Image source={{ uri: item.mediaUrl }} style={[styles.mediaThumbnail, mediaThumbnailStyle]} />
-                        {item.caption ? (
-                          <Text style={[styles.mediaCaption, mediaCaptionStyle]} numberOfLines={2}>
-                            {item.caption}
-                          </Text>
-                        ) : null}
-                      </TouchableOpacity>
-                    ))}
-                  </ScrollView>
-                </>
-              ) : null}
-            </View>
-          )}
+                        {item.caption}
+                      </Text>
+                    ) : null}
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </>
+          ) : null}
+        </View>
+      )}
     </ModalShell>
   );
 }
 
 const styles = StyleSheet.create({
   header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     marginBottom: spacing.md,
   },
   title: {
     fontSize: typography.sizes.md,
     fontWeight: typography.weights.semibold,
+    fontFamily: 'Manrope-Bold',
   },
   closeText: {
     fontSize: typography.sizes.sm,
   },
   loader: {
-    alignItems: "center",
+    alignItems: 'center',
     marginVertical: spacing.xl,
   },
   content: {
@@ -171,8 +203,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   mediaGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.sm,
   },
   mediaItem: {

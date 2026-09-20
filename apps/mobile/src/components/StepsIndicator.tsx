@@ -1,46 +1,53 @@
-import { Fragment } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { fontFamilies, spacing } from "@dentsocia/ui-tokens";
-import { useTheme } from "../store/useThemeStore";
-
+import { StyleSheet, Text, View } from 'react-native';
+import { fontFamilies } from '@dentsocia/ui-tokens';
+import { useTheme } from '../store/useThemeStore';
 interface StepsIndicatorProps {
   steps: string[];
   activeIndex: number;
 }
-
-// KYC-style numbered step progress (spec §7.13) — active step in gold, thin
-// connector line stretches to fill the space between each label.
 export function StepsIndicator({ steps, activeIndex }: StepsIndicatorProps) {
   const { colors } = useTheme();
-
   return (
-    <View style={styles.row}>
-      {steps.map((label, index) => (
-        <Fragment key={label}>
-          <Text style={[styles.label, { color: index <= activeIndex ? colors.accentGold : colors.textTertiary }]}>
-            {label}
-          </Text>
-          {index < steps.length - 1 ? <View style={[styles.line, { backgroundColor: colors.borderStrong }]} /> : null}
-        </Fragment>
-      ))}
+    <View
+      accessibilityLabel={`Adım ${activeIndex + 1}/${steps.length}: ${
+        steps[activeIndex]
+      }`}
+      style={styles.container}
+    >
+      <View style={styles.labels}>
+        <Text style={[styles.label, { color: colors.textSecondary }]}>
+          {steps[activeIndex]}
+        </Text>
+        <Text style={[styles.label, { color: colors.accentBlue }]}>
+          {String(activeIndex + 1).padStart(2, '0')} /{' '}
+          {String(steps.length).padStart(2, '0')}
+        </Text>
+      </View>
+      <View style={styles.row}>
+        {steps.map((step, i) => (
+          <View
+            key={step}
+            style={[
+              styles.line,
+              {
+                backgroundColor:
+                  i <= activeIndex ? colors.accentBlue : colors.border,
+              },
+            ]}
+          />
+        ))}
+      </View>
     </View>
   );
 }
-
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs + 2,
+  container: { marginBottom: 24 },
+  labels: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 11,
   },
-  label: {
-    fontFamily: fontFamilies.bold,
-    fontSize: 10,
-    flexShrink: 0,
-  },
-  line: {
-    flex: 1,
-    height: 2,
-    borderRadius: 2,
-  },
+  label: { fontFamily: fontFamilies.semibold, fontSize: 11 },
+  row: { flexDirection: 'row', gap: 7 },
+  line: { height: 3, flex: 1 },
 });

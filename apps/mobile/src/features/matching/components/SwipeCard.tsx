@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import type { ReactNode } from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   interpolate,
   runOnJS,
@@ -8,9 +8,9 @@ import Animated, {
   useSharedValue,
   withSpring,
   withTiming,
-} from "react-native-reanimated";
-import { radii, spacing, typography } from "@dentsocia/ui-tokens";
-import { useTheme } from "../../../store/useThemeStore";
+} from 'react-native-reanimated';
+import { radii, spacing, typography } from '@dentsocia/ui-tokens';
+import { useTheme } from '../../../store/useThemeStore';
 
 interface SwipeCardProps {
   children: ReactNode;
@@ -21,7 +21,11 @@ interface SwipeCardProps {
 const SWIPE_THRESHOLD = 120;
 const EXIT_DISTANCE = 500;
 
-export function SwipeCard({ children, onSwipeLeft, onSwipeRight }: SwipeCardProps) {
+export function SwipeCard({
+  children,
+  onSwipeLeft,
+  onSwipeRight,
+}: SwipeCardProps) {
   const { colors } = useTheme();
   const translateX = useSharedValue(0);
   const translateY = useSharedValue(0);
@@ -46,15 +50,15 @@ export function SwipeCard({ children, onSwipeLeft, onSwipeRight }: SwipeCardProp
   }
 
   const panGesture = Gesture.Pan()
-    .onChange((event) => {
+    .onChange(event => {
       translateX.value += event.changeX;
       translateY.value += event.changeY;
     })
     .onEnd(() => {
       if (translateX.value > SWIPE_THRESHOLD) {
-        forceSwipe("right");
+        forceSwipe('right');
       } else if (translateX.value < -SWIPE_THRESHOLD) {
-        forceSwipe("left");
+        forceSwipe('left');
       } else {
         resetPosition();
       }
@@ -64,7 +68,13 @@ export function SwipeCard({ children, onSwipeLeft, onSwipeRight }: SwipeCardProp
     transform: [
       { translateX: translateX.value },
       { translateY: translateY.value },
-      { rotate: `${interpolate(translateX.value, [-200, 0, 200], [-12, 0, 12])}deg` },
+      {
+        rotate: `${interpolate(
+          translateX.value,
+          [-200, 0, 200],
+          [-12, 0, 12],
+        )}deg`,
+      },
     ],
   }));
 
@@ -72,21 +82,32 @@ export function SwipeCard({ children, onSwipeLeft, onSwipeRight }: SwipeCardProp
     <View style={styles.wrapper}>
       <GestureDetector gesture={panGesture}>
         <Animated.View
-          style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, cardStyle]}
+          style={[
+            styles.card,
+            { backgroundColor: colors.surface, borderColor: colors.border },
+            cardStyle,
+          ]}
         >
           {children}
         </Animated.View>
       </GestureDetector>
 
       <View style={styles.actionRow}>
-        <TouchableOpacity style={[styles.rejectButton, { borderColor: colors.danger }]} onPress={() => forceSwipe("left")}>
-          <Text style={[styles.rejectButtonText, { color: colors.danger }]}>Geç</Text>
+        <TouchableOpacity
+          style={[styles.rejectButton, { borderColor: colors.danger }]}
+          onPress={() => forceSwipe('left')}
+        >
+          <Text style={[styles.rejectButtonText, { color: colors.danger }]}>
+            Geç
+          </Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.acceptButton, { backgroundColor: colors.accentGold }]}
-          onPress={() => forceSwipe("right")}
+          onPress={() => forceSwipe('right')}
         >
-          <Text style={[styles.acceptButtonText, { color: colors.background }]}>İlgileniyorum</Text>
+          <Text style={[styles.acceptButtonText, { color: colors.background }]}>
+            İlgileniyorum
+          </Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -105,14 +126,14 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   actionRow: {
-    flexDirection: "row",
+    flexDirection: 'row',
     gap: spacing.md,
     marginTop: spacing.lg,
   },
   rejectButton: {
     flex: 1,
-    alignItems: "center",
-    borderRadius: radii.pill,
+    alignItems: 'center',
+    borderRadius: radii.sm,
     paddingVertical: spacing.md,
     borderWidth: 1,
   },
@@ -122,8 +143,8 @@ const styles = StyleSheet.create({
   },
   acceptButton: {
     flex: 1,
-    alignItems: "center",
-    borderRadius: radii.pill,
+    alignItems: 'center',
+    borderRadius: radii.sm,
     paddingVertical: spacing.md,
   },
   acceptButtonText: {
