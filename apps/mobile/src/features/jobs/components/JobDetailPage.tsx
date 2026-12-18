@@ -44,8 +44,9 @@ export function JobDetailPage({ job, applied, onApply, onEmployer }: Props) {
   ];
   return (
     <ScrollView contentContainerStyle={styles.content}>
+      <View style={[styles.orgPill,{backgroundColor:colors.iceBg}]}><Text style={[styles.orgText,{color:colors.accentBlue}]}>{job.employer.displayName}</Text></View>
       <Text style={[styles.employer, { color: colors.textSecondary }]}>
-        {job.employer.displayName} · {job.location}
+        {job.location}
       </Text>
       <Text style={[styles.title, { color: colors.textPrimary }]}>
         {job.title}
@@ -122,7 +123,9 @@ export function JobDetailPage({ job, applied, onApply, onEmployer }: Props) {
   );
 }
 const styles = StyleSheet.create({
-  content: { paddingBottom: 30 },
+  orgPill: { alignSelf: 'flex-start', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, marginTop: 10 },
+  orgText: { fontFamily: fontFamilies.semibold, fontSize: 11 },
+    content: { paddingBottom: 30, paddingHorizontal: 2 },
   employer: { fontSize: 12, lineHeight: 20, marginTop: 12 },
   title: {
     fontFamily: fontFamilies.bold,
@@ -137,7 +140,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   meta: { fontSize: 11, marginBottom: 10 },
-  rows: { marginTop: 20 },
+  rows: { marginTop: 20, backgroundColor: 'transparent' },
   row: {
     flexDirection: 'row',
     paddingVertical: 14,

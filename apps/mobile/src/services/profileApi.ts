@@ -1,5 +1,6 @@
 import type { MicroCompetencyTag } from "@dentsocia/shared-constants";
-import { apiClient } from "./authApi";
+import axios from "axios";
+import { apiClient, API_BASE_URL } from "./authApi";
 
 export interface ExperienceEntry {
   title: string;
@@ -61,8 +62,10 @@ export async function getMe(): Promise<UserProfile> {
   return data;
 }
 
-export async function updateShowcase(patch: ShowcaseUpdateInput): Promise<UserProfile> {
-  const { data } = await apiClient.patch<UserProfile>("/api/v1/users/me/showcase", patch);
+export async function updateShowcase(patch: ShowcaseUpdateInput, accessToken?: string): Promise<UserProfile> {
+  const { data } = accessToken
+    ? await axios.patch<UserProfile>(`${API_BASE_URL}/api/v1/users/me/showcase`, patch, { headers: { Authorization: `Bearer ${accessToken}` } })
+    : await apiClient.patch<UserProfile>("/api/v1/users/me/showcase", patch);
   return data;
 }
 

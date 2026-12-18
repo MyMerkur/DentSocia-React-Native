@@ -91,6 +91,12 @@ export function CareerTab({ profile, onUpdated }: CareerTabProps) {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
+      {openToWork ? <Card style={[styles.openToWorkCard,{backgroundColor:colors.iceBg,borderColor:colors.border}]}>
+        <Text style={[styles.openToWorkKicker,{color:colors.accentBlue}]}>PROFİL PAYLAŞIMI</Text>
+        <Text style={[styles.openToWorkTitle,{color:colors.textPrimary}]}>İş arıyorum</Text>
+        <Text style={[styles.openToWorkCopy,{color:colors.textSecondary}]}>{desiredPositions.length ? desiredPositions.join(' · ') : 'Aradığın pozisyonları ekleyerek ilanını tamamla.'}</Text>
+        {experienceYears ? <Text style={[styles.openToWorkCopy,{color:colors.textSecondary}]}>{experienceYears} yıl deneyim</Text> : null}
+      </Card> : null}
       <View style={styles.switchRow}>
         <Text style={[styles.label, textPrimaryStyle]}>İş arıyorum</Text>
         <Switch
@@ -209,6 +215,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: spacing.lg,
   },
+  openToWorkCard: { borderWidth: 1, borderRadius: 16, marginBottom: 18 },
+  openToWorkKicker: { fontFamily: 'Manrope-Bold', fontSize: 9, letterSpacing: 1 },
+  openToWorkTitle: { fontFamily: 'Manrope-Bold', fontSize: 17, marginTop: 6 },
+  openToWorkCopy: { fontFamily: 'Manrope-Regular', fontSize: 11, lineHeight: 17, marginTop: 4 },
   label: {
     fontSize: typography.sizes.sm,
     fontWeight: typography.weights.semibold,

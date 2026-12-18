@@ -142,7 +142,7 @@ export function MyPostingsTab() {
         }
         renderItem={({ item }) => (
           <TouchableOpacity onPress={() => setApplicantsTarget(item)}>
-            <Card style={styles.card}>
+            <Card style={[styles.card, { borderRadius: 16, marginHorizontal: 16, marginBottom: 10, borderWidth: 1 }]}>
               <View style={styles.cardHeader}>
                 <Text style={[styles.title, { color: colors.textPrimary }]}>
                   {item.title}
@@ -171,7 +171,7 @@ export function MyPostingsTab() {
                 <TouchableOpacity
                   style={[
                     styles.toggleButton,
-                    { borderColor: colors.accentGold },
+                    { borderColor: colors.border, backgroundColor: colors.surfaceElevated },
                   ]}
                   onPress={() => handleToggleStatus(item)}
                   disabled={togglingId === item.id}
@@ -179,7 +179,7 @@ export function MyPostingsTab() {
                   <Text
                     style={[
                       styles.toggleButtonText,
-                      { color: colors.accentGold },
+                      { color: colors.accentBlue },
                     ]}
                   >
                     {item.status === 'open' ? 'Kapat' : 'Yeniden Aç'}
@@ -188,14 +188,14 @@ export function MyPostingsTab() {
                 <TouchableOpacity
                   style={[
                     styles.toggleButton,
-                    { borderColor: colors.accentGold },
+                    { borderColor: colors.border, backgroundColor: colors.surfaceElevated },
                   ]}
                   onPress={() => setCandidatesTarget(item)}
                 >
                   <Text
                     style={[
                       styles.toggleButtonText,
-                      { color: colors.accentGold },
+                      { color: colors.accentBlue },
                     ]}
                   >
                     Aday Bul
@@ -205,7 +205,7 @@ export function MyPostingsTab() {
                   <TouchableOpacity
                     style={[
                       styles.toggleButton,
-                      { borderColor: colors.accentGold },
+                      { borderColor: colors.border, backgroundColor: colors.surfaceElevated },
                     ]}
                     onPress={() => handleExtend(item)}
                     disabled={togglingId === item.id}
@@ -213,7 +213,7 @@ export function MyPostingsTab() {
                     <Text
                       style={[
                         styles.toggleButtonText,
-                        { color: colors.accentGold },
+                        { color: colors.accentBlue },
                       ]}
                     >
                       Uzat
@@ -235,6 +235,7 @@ export function MyPostingsTab() {
         visible={applicantsTarget !== null}
         job={applicantsTarget}
         onClose={() => setApplicantsTarget(null)}
+        onFilled={updated => setJobs(current => current.map(item => item.id === updated.id ? updated : item))}
       />
       <CandidateSwipeModal
         visible={candidatesTarget !== null}

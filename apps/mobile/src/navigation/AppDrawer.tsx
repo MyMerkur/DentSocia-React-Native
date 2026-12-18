@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   ShieldAlert,
   Trash2,
+  Settings,
 } from "lucide-react-native";
 import { EMPLOYER_ROLES } from "@dentsocia/shared-constants";
 import { getApiErrorMessage } from "@dentsocia/api-client";
@@ -34,6 +35,8 @@ import { BusinessModal } from "../features/business/components/BusinessModal";
 import { MatchesModal } from "../features/matching/components/MatchesModal";
 import { KycModal } from "../features/kyc/components/KycModal";
 import { AdminModal } from "../features/admin/components/AdminModal";
+import { SettingsModal } from "../features/settings/components/SettingsModal";
+import { NotificationPreferencesModal } from "../features/notifications/components/NotificationPreferencesModal";
 
 const Drawer = createDrawerNavigator();
 
@@ -72,6 +75,9 @@ function AdminIcon({ size, color }: DrawerIconProps) {
 function DeleteAccountIcon({ size, color }: DrawerIconProps) {
   return <Trash2 size={size} color={color} strokeWidth={iconStrokeWidth} />;
 }
+function SettingsIcon({ size, color }: DrawerIconProps) {
+  return <Settings size={size} color={color} strokeWidth={iconStrokeWidth} />;
+}
 
 function confirmDeleteAccount() {
   Alert.alert(
@@ -109,6 +115,8 @@ function DrawerContent(props: DrawerContentComponentProps) {
   const [matchesVisible, setMatchesVisible] = useState(false);
   const [kycVisible, setKycVisible] = useState(false);
   const [adminVisible, setAdminVisible] = useState(false);
+  const [settingsVisible, setSettingsVisible] = useState(false);
+  const [notificationPreferencesVisible, setNotificationPreferencesVisible] = useState(false);
 
   useEffect(() => {
     getMe()
@@ -129,6 +137,7 @@ function DrawerContent(props: DrawerContentComponentProps) {
       contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.lg }]}
     >
       <Text style={[styles.header, { color: colors.textTertiary }]}>DENTSOCIA</Text>
+      {profile ? <View style={[styles.profileCard,{backgroundColor:colors.iceBg}]}><View style={[styles.avatar,{backgroundColor:colors.accentBlue}]}><Text style={styles.avatarText}>{profile.showcase.displayName.slice(0,1).toLocaleUpperCase('tr')}</Text></View><View style={styles.profileInfo}><Text style={[styles.profileName,{color:colors.textPrimary}]} numberOfLines={1}>{profile.showcase.displayName}</Text><Text style={[styles.profileRole,{color:colors.textSecondary}]} numberOfLines={1}>{profile.showcase.title || profile.role}</Text></View></View> : null}
 
       <DrawerItem
         label="Kimlik Doğrulama"
@@ -136,6 +145,13 @@ function DrawerContent(props: DrawerContentComponentProps) {
         activeTintColor={colors.accentGold}
         inactiveTintColor={colors.textPrimary}
         onPress={() => closeThenOpen(() => setKycVisible(true))}
+      />
+      <DrawerItem
+        label="Ayarlar"
+        icon={SettingsIcon}
+        activeTintColor={colors.accentGold}
+        inactiveTintColor={colors.textPrimary}
+        onPress={() => closeThenOpen(() => setSettingsVisible(true))}
       />
       <DrawerItem
         label="Eşleşmelerim"
@@ -236,6 +252,38 @@ function DrawerContent(props: DrawerContentComponentProps) {
       ) : null}
       <KycModal visible={kycVisible} onClose={() => setKycVisible(false)} />
       <AdminModal visible={adminVisible} onClose={() => setAdminVisible(false)} />
+      {profile ? (
+        <SettingsModal
+          visible={settingsVisible}
+          profile={profile}
+          onClose={() => setSettingsVisible(false)}
+          onProfile={() => {
+            setSettingsVisible(false);
+            props.navigation.navigate({ name: "MainTabs", params: { screen: "Profile" } } as never);
+          }}
+          onVerification={() => closeThenOpen(() => {
+            setSettingsVisible(false);
+            setKycVisible(true);
+          })}
+          onSubscription={() => closeThenOpen(() => {
+            setSettingsVisible(false);
+            setSubscriptionVisible(true);
+          })}
+          onNotificationPreferences={() => closeThenOpen(() => {
+            setSettingsVisible(false);
+            setNotificationPreferencesVisible(true);
+          })}
+          onLogout={() => {
+            setSettingsVisible(false);
+            logout();
+          }}
+          onDeleteAccount={() => {
+            setSettingsVisible(false);
+            confirmDeleteAccount();
+          }}
+        />
+      ) : null}
+      <NotificationPreferencesModal visible={notificationPreferencesVisible} onClose={() => setNotificationPreferencesVisible(false)} />
     </DrawerContentScrollView>
   );
 }
@@ -274,6 +322,12 @@ const styles = StyleSheet.create({
     marginLeft: spacing.lg,
     marginBottom: spacing.md,
   },
+  profileCard: { marginHorizontal: spacing.md, marginBottom: spacing.md, padding: 14, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 11 },
+  avatar: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: '#fff', fontFamily: fontFamilies.bold, fontSize: 16 },
+  profileInfo: { flex: 1 },
+  profileName: { fontFamily: fontFamilies.bold, fontSize: 13 },
+  profileRole: { fontFamily: fontFamilies.regular, fontSize: 11, marginTop: 2 },
   divider: {
     height: 1,
     marginVertical: spacing.md,

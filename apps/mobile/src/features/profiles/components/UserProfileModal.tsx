@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   ScrollView,
+  Image,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -26,6 +27,7 @@ import {
 } from '../../../services/referenceApi';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { InboxModal } from '../../inbox/components/InboxModal';
+import { getFeed, type CaseItem } from '../../../services/caseApi';
 
 interface UserProfileModalProps {
   visible: boolean;
@@ -57,6 +59,8 @@ export function UserProfileModal({
   const [body, setBody] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [activeProfileTab, setActiveProfileTab] = useState<'posts' | 'about' | 'catalog'>('posts');
+  const [casePosts, setCasePosts] = useState<CaseItem[]>([]);
   const currentUserId = useAuthStore(state => state.user?.id);
 
   useEffect(() => {
@@ -68,10 +72,15 @@ export function UserProfileModal({
     setProfile(null);
     setWriteFormVisible(false);
     setFeedback(null);
+    setActiveProfileTab('posts');
+    setCasePosts([]);
     getPublicProfile(userId)
       .then(setProfile)
       .catch(err => setError(getApiErrorMessage(err, 'Profil yüklenemedi')))
       .finally(() => setLoading(false));
+    getFeed()
+      .then(page => setCasePosts(page.cases.filter(item => item.author.id === userId)))
+      .catch(() => setCasePosts([]));
   }, [visible, userId]);
 
   async function handleRequestReference() {
@@ -174,7 +183,29 @@ export function UserProfileModal({
                 ) : null}
               </View>
             </View>
+            <View style={[styles.profileTabs, { backgroundColor: colors.surfaceElevated }]}>
+              {([['posts', 'Paylaşımlar'], ['about', 'Hakkında'], ['catalog', 'Katalog']] as const).map(([key, label]) => (
+                <TouchableOpacity key={key} accessibilityRole="tab" accessibilityState={{ selected: activeProfileTab === key }} onPress={() => setActiveProfileTab(key)} style={[styles.profileTab, activeProfileTab === key && { backgroundColor: colors.surface, borderRadius: 10 }]}>
+                  <Text style={[styles.profileTabText, { color: activeProfileTab === key ? colors.accentBlue : colors.textSecondary }]}>{label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
 
+            {activeProfileTab === 'posts' ? (
+              casePosts.length ? casePosts.map(post => (
+                <View key={post.id} style={[styles.postCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                  {post.images[0] ? <Image source={{ uri: post.images[0].url }} style={styles.postImage} /> : null}
+                  <Text style={[styles.postTitle, textPrimaryStyle]}>{post.title}</Text>
+                  {post.description ? <Text numberOfLines={3} style={[styles.postDescription, textSecondaryStyle]}>{post.description}</Text> : null}
+                </View>
+              )) : <View style={[styles.emptyPosts, { backgroundColor: colors.surfaceElevated }]}><Text style={[styles.emptyTitle, textPrimaryStyle]}>Henüz paylaşım yok</Text><Text style={[styles.emptyText, textSecondaryStyle]}>Paylaşılan vakalar burada görünecek.</Text></View>
+            ) : null}
+
+            {activeProfileTab === 'catalog' ? (
+              <View style={[styles.emptyPosts, { backgroundColor: colors.surfaceElevated }]}><Text style={[styles.emptyTitle, textPrimaryStyle]}>Katalog yakında</Text><Text style={[styles.emptyText, textSecondaryStyle]}>Mesleki ürün ve hizmet vitrini hazırlanıyor.</Text></View>
+            ) : null}
+
+            {activeProfileTab === 'about' ? <>
             {profile.bio ? (
               <Text style={[styles.bio, textSecondaryStyle]}>
                 {profile.bio}
@@ -265,6 +296,7 @@ export function UserProfileModal({
                 </View>
               ))
             )}
+            </> : null}
           </ScrollView>
         ) : null}
       </ModalShell>
@@ -323,6 +355,15 @@ const styles = StyleSheet.create({
     flex: 1,
     marginLeft: spacing.md,
   },
+  profileTabs: { flexDirection: 'row', borderRadius: 13, padding: 4, marginBottom: spacing.md },
+  profileTab: { flex: 1, alignItems: 'center', paddingVertical: 10 },
+  profileTabText: { fontFamily: fontFamilies.semibold, fontSize: 11 },
+  postCard: { borderWidth: 1, borderRadius: 15, overflow: 'hidden', marginBottom: spacing.md, paddingBottom: spacing.md },
+  postImage: { width: '100%', height: 190, backgroundColor: '#ececf2' },
+  postTitle: { fontFamily: fontFamilies.bold, fontSize: 14, marginHorizontal: spacing.md, marginTop: spacing.md },
+  postDescription: { fontFamily: fontFamilies.regular, fontSize: 12, lineHeight: 19, marginHorizontal: spacing.md, marginTop: spacing.xs },
+  emptyPosts: { borderRadius: 16, padding: 18, marginBottom: spacing.md },
+  emptyTitle: { fontFamily: fontFamilies.bold, fontSize: 14 },
   displayName: {
     ...typographyPresets.h1,
     fontFamily: 'Manrope-Bold',

@@ -84,6 +84,10 @@ export async function markJobFilled(id: string, applicationId: Types.ObjectId) {
   );
 }
 
+export async function markJobFilledExternally(id: string) {
+  return JobModel.findOneAndUpdate({ _id: id, status: "open" }, { status: "closed", closeReason: "filled", filledApplicationId: null, filledExternally: true }, { new: true });
+}
+
 export async function findExpiringSoonUnreminded(windowEnd: Date) {
   // $gt:now excludes already-expired jobs — those get closed outright by closeExpiredJobs(),
   // not reminded about closing (they'd otherwise match this window too, since "past" is <= any future bound).

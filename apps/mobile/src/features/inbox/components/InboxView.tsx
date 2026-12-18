@@ -206,6 +206,7 @@ export function InboxView({
 
       {view === 'list' ? (
         <>
+          <Text style={[styles.kicker,{color:colors.textSecondary}]}>DENTSOCIA  /  GELEN KUTUSU</Text>
           <View style={styles.filterRow}>
             {(['all', 'job', 'case', 'general'] as const).map(category => (
               <TouchableOpacity
@@ -214,7 +215,7 @@ export function InboxView({
                   styles.filterChip,
                   { borderColor: colors.border },
                   categoryFilter === category && {
-                    backgroundColor: colors.accentGold,
+                    backgroundColor: colors.iceBg,
                     borderColor: colors.accentGold,
                   },
                 ]}
@@ -225,7 +226,7 @@ export function InboxView({
                     styles.filterChipText,
                     { color: colors.textSecondary },
                     categoryFilter === category && {
-                      color: colors.background,
+                      color: colors.accentBlue,
                       fontWeight: typography.weights.semibold,
                     },
                   ]}
@@ -251,7 +252,7 @@ export function InboxView({
               {filteredThreads.map(thread => (
                 <TouchableOpacity
                   key={thread.id}
-                  style={[styles.threadRow, { borderTopColor: colors.border }]}
+                  style={[styles.threadRow, { borderTopColor: colors.border, backgroundColor: colors.surface, borderRadius: 16, paddingHorizontal: 12, marginBottom: 8, borderWidth: 1 }]}
                   onPress={() => openThread(thread)}
                 >
                   <Avatar
@@ -384,6 +385,7 @@ export function InboxView({
 }
 
 const styles = StyleSheet.create({
+  kicker: { fontFamily: 'Manrope-Bold', fontSize: 10, letterSpacing: 1, marginBottom: 12 },
   flexFill: {
     flex: 1,
   },

@@ -27,6 +27,10 @@ export async function listPendingDueByCandidate(candidateId: Types.ObjectId) {
   });
 }
 
+export async function listAnsweredByCandidate(candidateId: Types.ObjectId) {
+  return PostHireVerificationModel.find({ candidateId, status: "answered", answer: true }).sort({ answeredAt: -1 });
+}
+
 export async function answerById(id: string, candidateId: Types.ObjectId, answer: boolean) {
   return PostHireVerificationModel.findOneAndUpdate(
     { _id: id, candidateId, status: "pending" },

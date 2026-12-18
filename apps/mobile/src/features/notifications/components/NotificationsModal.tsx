@@ -99,7 +99,7 @@ export function NotificationsModal({
           {notifications.map(notification => (
             <TouchableOpacity
               key={notification.id}
-              style={[styles.row, rowStyle]}
+              style={[styles.row, rowStyle, { backgroundColor: colors.surfaceElevated, borderColor: colors.border, borderWidth: 1, borderTopWidth: 1, borderRadius: 15, paddingHorizontal: 14, marginBottom: 10 }]}
               onPress={() => handlePress(notification)}
               disabled={notification.read}
             >

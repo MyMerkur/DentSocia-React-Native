@@ -12,6 +12,7 @@ import type { z } from "zod";
 
 type ShowcasePatch = z.infer<typeof updateShowcaseSchema>;
 type CareerPatch = z.infer<typeof updateCareerSchema>;
+type NotificationPreferencesPatch = z.infer<typeof import("../validators/user.validator").notificationPreferencesSchema>;
 
 export async function getMe(userId: string) {
   const user = await findUserById(userId);
@@ -78,6 +79,20 @@ export async function updateCareer(userId: string, patch: CareerPatch) {
   await user.save();
 
   return getMe(userId);
+}
+
+export async function getNotificationPreferences(userId: string) {
+  const user = await findUserById(userId);
+  if (!user) throw new HttpError("Kullanıcı bulunamadı", 404);
+  return user.notificationPreferences;
+}
+
+export async function updateNotificationPreferences(userId: string, patch: NotificationPreferencesPatch) {
+  const user = await findUserById(userId);
+  if (!user) throw new HttpError("Kullanıcı bulunamadı", 404);
+  Object.assign(user.notificationPreferences, patch);
+  await user.save();
+  return user.notificationPreferences;
 }
 
 // Only leaving (orgUserId: null) goes through this endpoint — joining requires the org's

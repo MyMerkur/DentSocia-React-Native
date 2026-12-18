@@ -19,6 +19,9 @@ const caseSchema = new Schema(
     description: { type: String, trim: true, maxlength: 2000, default: "" },
     specialties: { type: [String], enum: MICRO_COMPETENCY_TAGS, default: [] },
     images: { type: [caseImageSchema], default: [] },
+    patientConsentConfirmed: { type: Boolean, default: false },
+    consentDocumentKey: { type: String },
+    sharingScope: { type: String, enum: ["colleagues", "public"], default: "colleagues" },
   },
   { timestamps: true },
 );

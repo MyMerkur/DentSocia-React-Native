@@ -19,3 +19,8 @@ export async function answerVerification(id: string, answer: boolean): Promise<P
   const { data } = await apiClient.post<PostHireVerificationItem>(`/api/v1/post-hire-verifications/${id}/answer`, { answer });
   return data;
 }
+
+export async function getMyAnsweredVerifications(): Promise<PostHireVerificationItem[]> {
+  const { data } = await apiClient.get<{ verifications: PostHireVerificationItem[] }>("/api/v1/post-hire-verifications/answered-mine");
+  return data.verifications;
+}

@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useNavigation, type NavigationProp } from '@react-navigation/native';
-import { ImageOff, Plus } from 'lucide-react-native';
+import { Bookmark, ImageOff, Plus } from 'lucide-react-native';
 import { getApiErrorMessage } from '@dentsocia/api-client';
 import {
   fontFamilies,
@@ -26,7 +26,7 @@ import { Avatar } from '../../../components/Avatar';
 import { Badge } from '../../../components/Badge';
 import { EmptyState } from '../../../components/EmptyState';
 import { Skeleton } from '../../../components/Skeleton';
-import { getFeed, type CaseItem } from '../../../services/caseApi';
+import { getFeed, getSavedCases, saveCase, unsaveCase, type CaseItem } from '../../../services/caseApi';
 import { useAuthStore } from '../../../store/useAuthStore';
 import { InboxModal } from '../../inbox/components/InboxModal';
 import { UserProfileModal } from '../../profiles/components/UserProfileModal';
@@ -63,6 +63,7 @@ export function FeedScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [savedCaseIds, setSavedCaseIds] = useState<Set<string>>(new Set());
 
   const loadInitial = useCallback(async () => {
     setLoading(true);
@@ -80,7 +81,28 @@ export function FeedScreen() {
 
   useEffect(() => {
     loadInitial();
+    getSavedCases().then(items => setSavedCaseIds(new Set(items.map(item => item.id)))).catch(() => undefined);
   }, [loadInitial]);
+
+  async function toggleSavedCase(item: CaseItem) {
+    const wasSaved = savedCaseIds.has(item.id);
+    setSavedCaseIds(current => {
+      const next = new Set(current);
+      wasSaved ? next.delete(item.id) : next.add(item.id);
+      return next;
+    });
+    try {
+      if (wasSaved) await unsaveCase(item.id);
+      else await saveCase(item.id);
+    } catch (err) {
+      setSavedCaseIds(current => {
+        const next = new Set(current);
+        wasSaved ? next.add(item.id) : next.delete(item.id);
+        return next;
+      });
+      setError(getApiErrorMessage(err, 'Vaka kaydedilemedi'));
+    }
+  }
 
   async function handleRefresh() {
     setRefreshing(true);
@@ -122,11 +144,11 @@ export function FeedScreen() {
 
   return (
     <>
-      <View style={{ backgroundColor: colors.surface }}>
+      <View style={{ backgroundColor: colors.surface, paddingTop: 6 }}>
         <TouchableOpacity
           accessibilityRole="button"
           onPress={() => navigation.navigate('Create')}
-          style={[styles.compose, { borderBottomColor: colors.border }]}
+          style={[styles.compose, { borderBottomColor: colors.border, marginHorizontal: 16, marginTop: 10, marginBottom: 8, borderWidth: 1, borderColor: colors.border, borderRadius: 16, backgroundColor: colors.surfaceElevated }]}
         >
           <View style={[styles.composeIcon, { backgroundColor: colors.iceBg }]}>
             <Plus size={21} color={colors.accentBlue} />
@@ -136,7 +158,7 @@ export function FeedScreen() {
           </Text>
           <Plus size={21} color={colors.textPrimary} />
         </TouchableOpacity>
-        <View style={[styles.feedTabs, { borderBottomColor: colors.border }]}>
+        <View style={[styles.feedTabs, { borderBottomColor: colors.border, marginHorizontal: 16 }]}>
           {(
             [
               ['cases', 'Vakalar'],
@@ -209,7 +231,7 @@ export function FeedScreen() {
             ) : null
           }
           renderItem={({ item }) => (
-            <Card style={[styles.card, { borderBottomColor: colors.border }]}>
+            <Card style={[styles.card, { borderBottomColor: colors.border, marginHorizontal: 14, marginBottom: 12, borderRadius: 18, borderWidth: 1 }]}>
               <View style={styles.authorRow}>
                 <TouchableOpacity
                   onPress={() => setProfileTargetId(item.author.id)}
@@ -219,6 +241,9 @@ export function FeedScreen() {
                     imageUrl={item.author.avatarUrl}
                     size="sm"
                   />
+                </TouchableOpacity>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel={savedCaseIds.has(item.id) ? 'Kaydedilenlerden çıkar' : 'Vakayı kaydet'} onPress={() => toggleSavedCase(item)} style={styles.saveButton}>
+                  <Bookmark size={17} color={savedCaseIds.has(item.id) ? colors.accentBlue : colors.textSecondary} fill={savedCaseIds.has(item.id) ? colors.accentBlue : 'transparent'} />
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() => setProfileTargetId(item.author.id)}
@@ -381,12 +406,14 @@ const styles = StyleSheet.create({
   feedTabs: {
     flexDirection: 'row',
     paddingHorizontal: 20,
-    borderBottomWidth: 1,
+    borderBottomWidth: 0,
     gap: 24,
   },
   feedTab: {
-    paddingVertical: 14,
-    borderBottomWidth: 2,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    borderBottomWidth: 0,
     borderBottomColor: 'transparent',
   },
   feedTabText: { fontFamily: fontFamilies.bold, fontSize: 12 },
@@ -429,11 +456,11 @@ const styles = StyleSheet.create({
     ...typographyPresets.body,
   },
   card: {
-    margin: 0,
-    borderRadius: 0,
-    borderWidth: 0,
-    borderBottomWidth: 6,
-    padding: 20,
+    marginHorizontal: 14,
+    marginBottom: 12,
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 16,
   },
   skeletonName: {
     marginLeft: spacing.sm,
@@ -484,4 +511,5 @@ const styles = StyleSheet.create({
     ...typographyPresets.bodySmall,
     marginTop: spacing.sm,
   },
+  saveButton: { padding: 6, marginLeft: 'auto' },
 });

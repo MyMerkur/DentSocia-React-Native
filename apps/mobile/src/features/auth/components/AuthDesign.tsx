@@ -20,23 +20,23 @@ export function useAuthColors() {
   const { scheme } = useTheme();
   return scheme === 'dark'
     ? {
-        background: '#111925',
-        text: '#eef3ff',
-        muted: '#a8b6ce',
-        field: '#1b2638',
-        border: '#35445d',
-        tint: '#202f50',
-        blue: '#8aabff',
+        background: '#0c0b12',
+        text: '#f5f3fa',
+        muted: '#b3afbf',
+        field: '#17151f',
+        border: '#363342',
+        tint: '#25263d',
+        blue: '#8298ff',
         danger: '#ff9b9b',
       }
     : {
-        background: '#ffffff',
-        text: '#17202b',
-        muted: '#647184',
-        field: '#f8faff',
-        border: '#d8dfe9',
-        tint: '#eff4ff',
-        blue: '#2457eb',
+        background: '#f5f5fa',
+        text: '#171624',
+        muted: '#696878',
+        field: '#ffffff',
+        border: '#e5e3ed',
+        tint: '#eef0fb',
+        blue: '#263fad',
         danger: '#b43d3d',
       };
 }
@@ -168,8 +168,8 @@ export function AuthButton({
       style={({ pressed }) => [
         s.button,
         {
-          backgroundColor: secondary ? c.background : '#2457eb',
-          borderColor: secondary ? c.border : '#163aa7',
+          backgroundColor: secondary ? c.background : c.blue,
+          borderColor: secondary ? c.border : c.blue,
           opacity: inactive ? 0.5 : 1,
           transform: [{ translateY: pressed ? 2 : 0 }],
           borderBottomWidth: pressed ? 1 : 3,
@@ -249,7 +249,7 @@ export const authStyles = StyleSheet.create({
     marginBottom: 10,
   },
   steps: { flexDirection: 'row', gap: 7, marginBottom: 24 },
-  step: { height: 3, flex: 1, backgroundColor: '#2457eb' },
+  step: { height: 3, flex: 1, backgroundColor: '#263fad', borderRadius: 3 },
   title: {
     fontFamily: fontFamilies.bold,
     fontSize: 24,
@@ -281,7 +281,7 @@ const s = StyleSheet.create({
     textAlign: 'center',
     maxWidth: 300,
   },
-  hero: { backgroundColor: '#183eb5', padding: 24, overflow: 'hidden' },
+  hero: { backgroundColor: '#263fad', padding: 24, overflow: 'hidden' },
   art: { position: 'absolute', right: -116, top: -56 },
   kicker: {
     fontFamily: fontFamilies.bold,

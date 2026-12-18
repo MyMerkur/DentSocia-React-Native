@@ -60,7 +60,7 @@ function getVariantStyle(variant: CardVariant, colors: ThemeColors): ViewStyle {
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: radii.lg,
+    borderRadius: 16,
     padding: spacing.md,
   },
 });

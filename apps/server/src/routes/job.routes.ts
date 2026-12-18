@@ -7,6 +7,7 @@ import {
   updateJobStatusHandler,
   extendJobHandler,
   markJobFilledHandler,
+  markJobFilledExternallyHandler,
 } from "../controllers/job.controller";
 
 export const jobRouter = Router();
@@ -18,3 +19,4 @@ jobRouter.get("/jobs/mine", listMyJobsHandler);
 jobRouter.patch("/jobs/:jobId/status", updateJobStatusHandler);
 jobRouter.post("/jobs/:jobId/extend", extendJobHandler);
 jobRouter.post("/jobs/:jobId/mark-filled", markJobFilledHandler);
+jobRouter.post("/jobs/:jobId/mark-filled-external", markJobFilledExternallyHandler);

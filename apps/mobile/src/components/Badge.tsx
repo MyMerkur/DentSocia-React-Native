@@ -64,9 +64,9 @@ export function Badge({ label, variant = 'neutral' }: BadgeProps) {
 const styles = StyleSheet.create({
   badge: {
     alignSelf: 'flex-start',
-    borderRadius: radii.sm,
+    borderRadius: 9,
     paddingVertical: 5,
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.sm + 2,
   },
   label: {
     fontFamily: fontFamilies.semibold,

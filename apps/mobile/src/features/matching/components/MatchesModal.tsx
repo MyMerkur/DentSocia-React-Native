@@ -91,7 +91,7 @@ export function MatchesModal({ visible, onClose }: MatchesModalProps) {
             {matches.map(match => (
               <View
                 key={match.id}
-                style={[styles.row, { borderTopColor: colors.border }]}
+                style={[styles.row, { borderTopColor: colors.border, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, paddingHorizontal: 12, marginBottom: 9 }]}
               >
                 <Avatar
                   name={match.counterpart.displayName}

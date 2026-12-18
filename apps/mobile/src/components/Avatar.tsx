@@ -106,7 +106,7 @@ export function Avatar({
 }
 
 const styles = StyleSheet.create({
-  portrait: { borderRadius: 7 },
+  portrait: { borderRadius: 14 },
   circle: {
     borderRadius: 999,
   },

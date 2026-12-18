@@ -60,3 +60,7 @@ export async function markJobFilledHandler(req: AuthenticatedRequest, res: Respo
     next(error);
   }
 }
+
+export async function markJobFilledExternallyHandler(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try { res.status(200).json(await jobService.markJobFilledExternally(req.user!.id, req.params.jobId!)); } catch (error) { next(error); }
+}

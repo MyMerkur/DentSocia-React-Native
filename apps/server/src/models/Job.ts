@@ -52,6 +52,7 @@ const jobSchema = new Schema(
     expiresAt: { type: Date, default: null },
     closeReason: { type: String, enum: JOB_CLOSE_REASONS, default: null },
     filledApplicationId: { type: Schema.Types.ObjectId, ref: "Application", default: null },
+    filledExternally: { type: Boolean, default: false },
     expiryReminderSentAt: { type: Date, default: null },
   },
   { timestamps: true },

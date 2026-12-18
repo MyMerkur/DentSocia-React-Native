@@ -12,6 +12,10 @@ export async function listMyPendingVerificationsHandler(req: AuthenticatedReques
   }
 }
 
+export async function listMyAnsweredVerificationsHandler(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try { res.status(200).json({ verifications: await postHireVerificationService.listMyAnsweredVerifications(req.user!.id) }); } catch (error) { next(error); }
+}
+
 export async function answerVerificationHandler(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   try {
     const { answer } = answerVerificationSchema.parse(req.body);

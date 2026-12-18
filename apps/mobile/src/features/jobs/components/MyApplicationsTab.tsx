@@ -28,6 +28,9 @@ import { Badge } from '../../../components/Badge';
 import { Button } from '../../../components/Button';
 import { EmptyState } from '../../../components/EmptyState';
 import { SkeletonRow } from '../../../components/Skeleton';
+import { getMyAnsweredVerifications } from '../../../services/postHireVerificationApi';
+import { getMyEmploymentReviews, submitEmploymentReview, type EmploymentReviewItem } from '../../../services/employmentReviewApi';
+import { EmploymentReviewModal } from './EmploymentReviewModal';
 
 export function MyApplicationsTab() {
   const { colors } = useTheme();
@@ -35,6 +38,10 @@ export function MyApplicationsTab() {
   const [verifications, setVerifications] = useState<
     PostHireVerificationItem[]
   >([]);
+  const [answeredVerifications,setAnsweredVerifications]=useState<PostHireVerificationItem[]>([]);
+  const [employmentReviews,setEmploymentReviews]=useState<EmploymentReviewItem[]>([]);
+  const [reviewTarget,setReviewTarget]=useState<PostHireVerificationItem|null>(null);
+  const [reviewSaving,setReviewSaving]=useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,12 +53,16 @@ export function MyApplicationsTab() {
 
   const load = useCallback(async () => {
     try {
-      const [items, pending] = await Promise.all([
+      const [items, pending, answered, reviews] = await Promise.all([
         getMyApplications(),
         getMyPendingVerifications(),
+        getMyAnsweredVerifications(),
+        getMyEmploymentReviews(),
       ]);
       setApplications(items);
       setVerifications(pending);
+      setAnsweredVerifications(answered);
+      setEmploymentReviews(reviews);
       setError(null);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Başvurular yüklenemedi'));
@@ -72,13 +83,22 @@ export function MyApplicationsTab() {
   async function handleAnswer(id: string, answer: boolean) {
     setAnsweringId(id);
     try {
-      await answerVerification(id, answer);
+      const answered = await answerVerification(id, answer);
       setVerifications(current => current.filter(item => item.id !== id));
+      if (answer) setAnsweredVerifications(current => [answered, ...current.filter(item => item.id !== id)]);
     } catch {
       // sessizce yut — kullanıcı listeyi yenileyerek tekrar deneyebilir
     } finally {
       setAnsweringId(null);
     }
+  }
+
+  async function handleSubmitReview(rating:number,comment:string){
+    if(!reviewTarget)return;
+    setReviewSaving(true);
+    try { const review=await submitEmploymentReview(reviewTarget.jobId,rating,comment); setEmploymentReviews(current=>[review,...current.filter(item=>item.jobId!==review.jobId)]); setReviewTarget(null); }
+    catch(err){setError(getApiErrorMessage(err,'Yorum gönderilemedi'));}
+    finally{setReviewSaving(false);}
   }
 
   if (loading) {
@@ -104,8 +124,15 @@ export function MyApplicationsTab() {
           />
         }
         ListHeaderComponent={
-          verifications.length > 0 ? (
+          verifications.length > 0 || answeredVerifications.length > 0 ? (
             <View>
+              {answeredVerifications.map(item=>{
+                const review=employmentReviews.find(value=>value.jobId===item.jobId);
+                return <Card key={`review-${item.id}`} style={[styles.verificationCard,{marginBottom:8}]}>
+                  <Text style={[styles.title,{color:colors.textPrimary}]}>{item.jobTitle}</Text>
+                  {review ? <View style={styles.reviewStatus}><Badge label={review.status==='pending'?'Yorum incelemede':review.status==='approved'?'Yayınlandı':'Düzenleme gerekli'} variant={review.status==='approved'?'success':review.status==='rejected'?'danger':'warning'}/><Text style={[styles.message,{color:colors.textSecondary}]}>{'★'.repeat(review.rating)}{'☆'.repeat(5-review.rating)}{review.comment?` · ${review.comment}`:''}</Text>{review.status==='rejected'&&review.reviewNote?<Text style={[styles.message,{color:colors.danger}]}>{review.reviewNote}</Text>:null}{review.status==='rejected'?<Button label="Yorumu düzenle" variant="secondary" onPress={()=>setReviewTarget(item)} style={{marginTop:8}}/>:null}</View> : <Button label="İşe giriş yorumu yaz" variant="secondary" onPress={()=>setReviewTarget(item)} style={{marginTop:10}}/>}
+                </Card>;
+              })}
               {verifications.map(verification => (
                 <DetailDisclosure
                   key={verification.id}
@@ -162,7 +189,7 @@ export function MyApplicationsTab() {
             subtitle={statusLabel(item.status)}
             error={error}
           >
-            <Card style={styles.card}>
+            <Card style={[styles.card, { borderRadius: 16, marginHorizontal: 16, marginBottom: 10, borderWidth: 1 }]}>
               <Text style={[styles.title, { color: colors.textPrimary }]}>
                 {item.job.title}
               </Text>
@@ -206,6 +233,7 @@ export function MyApplicationsTab() {
             : null
         }
       />
+      <EmploymentReviewModal visible={reviewTarget!==null} jobTitle={reviewTarget?.jobTitle??''} onClose={()=>setReviewTarget(null)} onSubmit={handleSubmitReview} loading={reviewSaving}/>
     </>
   );
 }
@@ -235,6 +263,7 @@ const styles = StyleSheet.create({
     marginBottom: 0,
     gap: spacing.sm,
   },
+  reviewStatus:{flexDirection:'row',alignItems:'center',flexWrap:'wrap',gap:8,marginTop:8},
   verificationButtonRow: {
     flexDirection: 'row',
     gap: spacing.sm,

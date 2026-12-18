@@ -37,6 +37,18 @@ const careerSchema = new Schema(
   { _id: false },
 );
 
+const notificationPreferencesSchema = new Schema(
+  {
+    applications: { type: Boolean, default: true },
+    messages: { type: Boolean, default: true },
+    matches: { type: Boolean, default: true },
+    references: { type: Boolean, default: true },
+    verification: { type: Boolean, default: true },
+    community: { type: Boolean, default: true },
+  },
+  { _id: false },
+);
+
 const billingInfoSchema = new Schema(
   {
     identityNumberEncrypted: { type: String, default: "" },
@@ -64,6 +76,7 @@ const userSchema = new Schema(
     deletedAt: { type: Date, default: null },
     showcase: { type: showcaseSchema, default: () => ({}) },
     career: { type: careerSchema, default: () => ({}) },
+    notificationPreferences: { type: notificationPreferencesSchema, default: () => ({}) },
     billingInfo: { type: billingInfoSchema, default: () => ({}) },
     affiliatedOrgId: { type: Schema.Types.ObjectId, ref: "User", default: null },
   },

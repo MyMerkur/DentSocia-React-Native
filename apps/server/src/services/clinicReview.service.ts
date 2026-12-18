@@ -3,6 +3,8 @@ import { findUserById } from "../repositories/user.repository";
 import { upsertReview, listByOrg } from "../repositories/clinicReview.repository";
 import { resolveUserSummary, type UserSummarySource } from "../utils/userSummary";
 import { HttpError } from "../utils/httpError";
+import { EmploymentReviewModel } from "../models/EmploymentReview";
+import { Types } from "mongoose";
 
 async function requireOrg(orgId: string) {
   const org = await findUserById(orgId);
@@ -23,17 +25,26 @@ export async function rateOrg(authorId: string, orgId: string, rating: number, c
 }
 
 export async function getOrgRatingSummary(orgId: string) {
-  const reviews = await listByOrg(orgId);
-  if (reviews.length === 0) {
+  const [reviews, hireReviews] = await Promise.all([
+    listByOrg(orgId),
+    EmploymentReviewModel.find({ employerId: new Types.ObjectId(orgId), status: "approved" }),
+  ]);
+  const ratings = [...reviews.map(review => review.rating), ...hireReviews.map(review => review.rating)];
+  if (ratings.length === 0) {
     return { average: 0, count: 0 };
   }
-  const total = reviews.reduce((sum, review) => sum + review.rating, 0);
-  return { average: Math.round((total / reviews.length) * 10) / 10, count: reviews.length };
+  const total = ratings.reduce((sum, rating) => sum + rating, 0);
+  return { average: Math.round((total / ratings.length) * 10) / 10, count: ratings.length };
 }
 
 export async function listOrgReviews(orgId: string) {
-  const reviews = await listByOrg(orgId);
-  return Promise.all(
+  const [reviews, employmentReviews] = await Promise.all([
+    listByOrg(orgId),
+    EmploymentReviewModel.find({ employerId: new Types.ObjectId(orgId), status: "approved" })
+      .sort({ createdAt: -1 })
+      .populate("candidateId", "email showcase.displayName showcase.avatarKey"),
+  ]);
+  const clinic = await Promise.all(
     reviews.map(async (review) => {
       const author = await resolveUserSummary(review.authorId as unknown as UserSummarySource);
       return {
@@ -45,4 +56,12 @@ export async function listOrgReviews(orgId: string) {
       };
     }),
   );
+  const hiring = await Promise.all(employmentReviews.map(async review => ({
+    id: review._id.toString(),
+    rating: review.rating,
+    comment: review.comment,
+    author: await resolveUserSummary(review.candidateId as unknown as UserSummarySource),
+    createdAt: review.createdAt,
+  })));
+  return [...clinic, ...hiring].sort((a,b)=>new Date(b.createdAt).getTime()-new Date(a.createdAt).getTime());
 }

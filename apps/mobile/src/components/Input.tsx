@@ -85,8 +85,8 @@ const styles = StyleSheet.create({
   },
   box: {
     borderWidth: 1,
-    borderRadius: radii.sm,
-    paddingVertical: 12,
+    borderRadius: 12,
+    paddingVertical: 13,
     paddingHorizontal: spacing.md,
     fontSize: 13,
   },

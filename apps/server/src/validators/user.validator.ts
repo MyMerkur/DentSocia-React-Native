@@ -55,3 +55,12 @@ export const requestAffiliationSchema = z
     orgUserId: z.string().min(1),
   })
   .strict();
+
+export const notificationPreferencesSchema = z.object({
+  applications: z.boolean().optional(),
+  messages: z.boolean().optional(),
+  matches: z.boolean().optional(),
+  references: z.boolean().optional(),
+  verification: z.boolean().optional(),
+  community: z.boolean().optional(),
+}).strict().refine(value => Object.keys(value).length > 0, "En az bir tercih belirtmelisiniz");

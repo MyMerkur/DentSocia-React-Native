@@ -9,10 +9,10 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Briefcase } from 'lucide-react-native';
+import { Bookmark, Briefcase } from 'lucide-react-native';
 import { getApiErrorMessage } from '@dentsocia/api-client';
 import { spacing, typographyPresets } from '@dentsocia/ui-tokens';
-import { applyToJob, getJobs, type JobItem } from '../../../services/jobApi';
+import { applyToJob, getJobs, getSavedJobs, saveJob, unsaveJob, type JobItem } from '../../../services/jobApi';
 import { ApplyModal } from './ApplyModal';
 import { OrgProfileModal } from '../../orgs/components/OrgProfileModal';
 import { useTheme } from '../../../store/useThemeStore';
@@ -21,9 +21,13 @@ import { Badge } from '../../../components/Badge';
 import { Button } from '../../../components/Button';
 import { EmptyState } from '../../../components/EmptyState';
 import { SkeletonRow } from '../../../components/Skeleton';
+import { CANDIDATE_ROLES } from '@dentsocia/shared-constants';
+import { useAuthStore } from '../../../store/useAuthStore';
 
 export function JobListTab() {
   const { colors } = useTheme();
+  const role = useAuthStore(state => state.user?.role);
+  const canSaveJobs = role ? (CANDIDATE_ROLES as readonly string[]).includes(role) : false;
   const [detailTarget, setDetailTarget] = useState<JobItem | null>(null);
   const [jobs, setJobs] = useState<JobItem[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -34,6 +38,7 @@ export function JobListTab() {
   const [applyTarget, setApplyTarget] = useState<JobItem | null>(null);
   const [appliedIds, setAppliedIds] = useState<Set<string>>(new Set());
   const [orgTarget, setOrgTarget] = useState<string | null>(null);
+  const [savedJobIds, setSavedJobIds] = useState<Set<string>>(new Set());
 
   const loadInitial = useCallback(async () => {
     setLoading(true);
@@ -51,7 +56,18 @@ export function JobListTab() {
 
   useEffect(() => {
     loadInitial();
-  }, [loadInitial]);
+    if (canSaveJobs) getSavedJobs().then(items => setSavedJobIds(new Set(items.map(item => item.id)))).catch(() => undefined);
+  }, [loadInitial, canSaveJobs]);
+
+  async function toggleSavedJob(jobId: string) {
+    const saved = savedJobIds.has(jobId);
+    setSavedJobIds(current => { const next = new Set(current); saved ? next.delete(jobId) : next.add(jobId); return next; });
+    try { if (saved) await unsaveJob(jobId); else await saveJob(jobId); }
+    catch (err) {
+      setSavedJobIds(current => { const next = new Set(current); saved ? next.add(jobId) : next.delete(jobId); return next; });
+      setError(getApiErrorMessage(err, 'İlan kaydedilemedi'));
+    }
+  }
 
   async function handleRefresh() {
     setRefreshing(true);
@@ -132,14 +148,15 @@ export function JobListTab() {
         ListFooterComponent={loadingMore ? <SkeletonRow /> : null}
         renderItem={({ item }) => {
           return (
-            <Card style={styles.card}>
-              <TouchableOpacity onPress={() => setOrgTarget(item.employer.id)}>
-                <Text
-                  style={[styles.employerName, { color: colors.textSecondary }]}
-                >
-                  {item.employer.displayName}
-                </Text>
-              </TouchableOpacity>
+            <Card style={[styles.card, { borderRadius: 16, marginHorizontal: 16, marginBottom: 12, borderWidth: 1 }]}>
+              <View style={styles.cardTop}>
+                <TouchableOpacity onPress={() => setOrgTarget(item.employer.id)}>
+                  <Text style={[styles.employerName, { color: colors.textSecondary }]}>{item.employer.displayName}</Text>
+                </TouchableOpacity>
+                {canSaveJobs ? <TouchableOpacity accessibilityRole="button" accessibilityLabel={savedJobIds.has(item.id) ? 'Kaydedilenlerden çıkar' : 'İlanı kaydet'} onPress={() => toggleSavedJob(item.id)}>
+                  <Bookmark size={18} color={savedJobIds.has(item.id) ? colors.accentBlue : colors.textSecondary} fill={savedJobIds.has(item.id) ? colors.accentBlue : 'transparent'} />
+                </TouchableOpacity> : null}
+              </View>
               <Text style={[styles.title, { color: colors.textPrimary }]}>
                 {item.title}
               </Text>
@@ -264,6 +281,7 @@ const styles = StyleSheet.create({
     margin: spacing.md,
     marginBottom: 0,
   },
+  cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   employerName: {
     ...typographyPresets.bodySmall,
     marginBottom: spacing.xs,

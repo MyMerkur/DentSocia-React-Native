@@ -27,7 +27,8 @@ import {
   authStyles,
   useAuthColors,
 } from '../components/AuthDesign';
-import { login, register } from '../../../services/authApi';
+import { login, register, type AuthResponse } from '../../../services/authApi';
+import { updateShowcase } from '../../../services/profileApi';
 import { useAuthStore } from '../../../store/useAuthStore';
 import {
   ROLE_LABELS,
@@ -36,7 +37,7 @@ import {
   type UserRole,
 } from '../roleLabels';
 
-type Mode = 'login' | 'registerRole' | 'registerCredentials';
+type Mode = 'welcome' | 'login' | 'registerRole' | 'registerCredentials' | 'registerWorkplace';
 
 const PASSWORD_HINT =
   'En az 8 karakter; en az bir büyük harf, bir küçük harf ve bir rakam içermeli';
@@ -45,12 +46,17 @@ export function LoginScreen() {
   const colors = useAuthColors();
   const setSession = useAuthStore(state => state.setSession);
 
-  const [mode, setMode] = useState<Mode>('login');
+  const [mode, setMode] = useState<Mode>('welcome');
   const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
+  const [pendingSession, setPendingSession] = useState<AuthResponse | null>(null);
+  const [displayName, setDisplayName] = useState('');
+  const [professionalTitle, setProfessionalTitle] = useState('');
+  const [workplace, setWorkplace] = useState('');
+  const [city, setCity] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -58,6 +64,7 @@ export function LoginScreen() {
     setMode('login');
     setSelectedRole(null);
     setPasswordConfirm('');
+    setPendingSession(null);
     setError(null);
   }
 
@@ -86,9 +93,31 @@ export function LoginScreen() {
     setError(null);
     try {
       const result = await register(email, password, selectedRole);
-      setSession(result);
+      setPendingSession(result);
+      setMode('registerWorkplace');
     } catch (err) {
       setError(getApiErrorMessage(err, 'Kayıt başarısız'));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleFinishRegistration() {
+    if (!pendingSession) return;
+    setLoading(true);
+    setError(null);
+    try {
+      if (displayName.trim() || professionalTitle.trim() || workplace.trim() || city.trim()) {
+        await updateShowcase({
+          ...(displayName.trim() ? { displayName: displayName.trim() } : {}),
+          ...(professionalTitle.trim() ? { title: professionalTitle.trim() } : {}),
+          ...(workplace.trim() ? { workplace: workplace.trim() } : {}),
+          ...(city.trim() ? { city: city.trim() } : {}),
+        }, pendingSession.accessToken);
+      }
+      setSession(pendingSession);
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Profil bilgileri kaydedilemedi'));
     } finally {
       setLoading(false);
     }
@@ -122,8 +151,14 @@ export function LoginScreen() {
           style={{ backgroundColor: colors.background }}
           contentContainerStyle={authStyles.page}
         >
-          {mode === 'login' ? <AuthHero /> : null}
+          {mode === 'welcome' ? <AuthHero /> : null}
           <View style={authStyles.body}>
+            {mode === 'welcome' ? (
+              <>
+                <Button label="Aramıza katıl →" fullWidth onPress={() => setMode('registerRole')} />
+                <Button label="Giriş yap" variant="secondary" fullWidth onPress={() => setMode('login')} />
+              </>
+            ) : null}
             {mode === 'login' ? (
               <>
                 <Text
@@ -325,6 +360,27 @@ export function LoginScreen() {
                   <Text style={[authStyles.link, { color: colors.blue }]}>
                     Hesap türünü değiştir
                   </Text>
+                </TouchableOpacity>
+              </>
+            ) : null}
+            {mode === 'registerWorkplace' && selectedRole ? (
+              <>
+                <AuthHeading
+                  title="Nerede çalışıyorsun?"
+                  subtitle="Profilini mesleki çevren için hazırlayalım. Bu bilgileri daha sonra değiştirebilirsin."
+                />
+                <Text style={[authStyles.stepLabel, { color: colors.muted }]}>Profil bilgileri · 03 / 03</Text>
+                <View accessibilityLabel="Kayıt, adım 3 / 3" style={authStyles.steps}>
+                  <View style={authStyles.step} /><View style={authStyles.step} /><View style={authStyles.step} />
+                </View>
+                <Input placeholder="Ad soyad" value={displayName} onChangeText={setDisplayName} />
+                <Input placeholder="Mesleki unvan" value={professionalTitle} onChangeText={setProfessionalTitle} />
+                <Input placeholder="Klinik veya kurum" value={workplace} onChangeText={setWorkplace} />
+                <Input placeholder="Şehir" value={city} onChangeText={setCity} />
+                {error ? <Text accessibilityRole="alert" style={{ color: colors.danger }}>{error}</Text> : null}
+                <Button label="Profilimi hazırla →" fullWidth loading={loading} onPress={handleFinishRegistration} />
+                <TouchableOpacity accessibilityRole="button" onPress={() => setSession(pendingSession!)}>
+                  <Text style={[authStyles.link, { color: colors.blue }]}>Şimdilik geç</Text>
                 </TouchableOpacity>
               </>
             ) : null}

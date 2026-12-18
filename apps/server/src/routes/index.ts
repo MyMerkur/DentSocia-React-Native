@@ -26,6 +26,10 @@ import { hubRouter } from "./hub.routes";
 import { eventRouter } from "./event.routes";
 import { sniperRouter } from "./sniper.routes";
 import { reportRouter } from "./report.routes";
+import { savedCaseRouter } from "./savedCase.routes";
+import { savedJobRouter } from "./savedJob.routes";
+import { savedAnnouncementRouter } from "./savedAnnouncement.routes";
+import { employmentReviewRouter, employmentReviewModerationRouter } from "./employmentReview.routes";
 
 export const apiV1Router = Router();
 
@@ -44,8 +48,13 @@ apiV1Router.use(kycRouter);
 apiV1Router.use(userRouter);
 apiV1Router.use(announcementRouter);
 apiV1Router.use(caseRouter);
+apiV1Router.use(savedCaseRouter);
+apiV1Router.use(savedJobRouter);
+apiV1Router.use(savedAnnouncementRouter);
 apiV1Router.use(jobRouter);
 apiV1Router.use(postHireVerificationRouter);
+apiV1Router.use(employmentReviewRouter);
+apiV1Router.use(employmentReviewModerationRouter);
 apiV1Router.use(savedSearchRouter);
 apiV1Router.use(applicationRouter);
 apiV1Router.use(notificationRouter);

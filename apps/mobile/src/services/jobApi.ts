@@ -110,6 +110,19 @@ export async function getMyJobs(): Promise<JobItem[]> {
   return data.jobs;
 }
 
+export async function getSavedJobs(): Promise<JobItem[]> {
+  const { data } = await apiClient.get<{ jobs: JobItem[] }>("/api/v1/jobs/saved");
+  return data.jobs;
+}
+
+export async function saveJob(jobId: string): Promise<void> {
+  await apiClient.put(`/api/v1/jobs/${jobId}/saved`);
+}
+
+export async function unsaveJob(jobId: string): Promise<void> {
+  await apiClient.delete(`/api/v1/jobs/${jobId}/saved`);
+}
+
 export async function updateJobStatus(jobId: string, status: JobStatus): Promise<JobItem> {
   const { data } = await apiClient.patch<JobItem>(`/api/v1/jobs/${jobId}/status`, { status });
   return data;
@@ -122,6 +135,11 @@ export async function extendJob(jobId: string): Promise<JobItem> {
 
 export async function markJobFilled(jobId: string, applicationId: string): Promise<JobItem> {
   const { data } = await apiClient.post<JobItem>(`/api/v1/jobs/${jobId}/mark-filled`, { applicationId });
+  return data;
+}
+
+export async function markJobFilledExternally(jobId: string): Promise<JobItem> {
+  const { data } = await apiClient.post<JobItem>(`/api/v1/jobs/${jobId}/mark-filled-external`);
   return data;
 }
 

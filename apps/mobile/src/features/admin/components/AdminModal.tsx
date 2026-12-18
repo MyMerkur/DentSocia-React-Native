@@ -28,6 +28,9 @@ import {
   resolveReport,
   type PendingKycDocument,
   type OpenReport,
+  getPendingEmploymentReviews,
+  moderateEmploymentReview,
+  type PendingEmploymentReview,
 } from '../../../services/adminApi';
 import { ShieldCheck, Flag } from 'lucide-react-native';
 
@@ -60,6 +63,7 @@ export function AdminModal({ visible, onClose }: AdminModalProps) {
   const { colors } = useTheme();
   const [documents, setDocuments] = useState<PendingKycDocument[]>([]);
   const [reports, setReports] = useState<OpenReport[]>([]);
+  const [employmentReviews,setEmploymentReviews]=useState<PendingEmploymentReview[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [actingId, setActingId] = useState<string | null>(null);
@@ -67,10 +71,11 @@ export function AdminModal({ visible, onClose }: AdminModalProps) {
   function load() {
     setLoading(true);
     setError(null);
-    Promise.all([getPendingKycDocuments(), getOpenReports()])
-      .then(([docs, reps]) => {
+    Promise.all([getPendingKycDocuments(), getOpenReports(), getPendingEmploymentReviews()])
+      .then(([docs, reps, reviews]) => {
         setDocuments(docs);
         setReports(reps);
+        setEmploymentReviews(reviews);
       })
       .catch(err =>
         setError(getApiErrorMessage(err, 'Yönetici verileri yüklenemedi')),
@@ -114,6 +119,13 @@ export function AdminModal({ visible, onClose }: AdminModalProps) {
     }
   }
 
+  async function handleReviewDecision(id:string,status:'approved'|'rejected'){
+    setActingId(id);
+    try { await moderateEmploymentReview(id,status); setEmploymentReviews(current=>current.filter(item=>item.id!==id)); }
+    catch(err){setError(getApiErrorMessage(err,'Yorum değerlendirilemedi'));}
+    finally{setActingId(null);}
+  }
+
   return (
     <ModalShell
       visible={visible}
@@ -145,7 +157,7 @@ export function AdminModal({ visible, onClose }: AdminModalProps) {
             </Text>
           ) : null}
 
-          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}> 
             KYC Onay Kuyruğu ({documents.length})
           </Text>
           {documents.length === 0 ? (
@@ -237,7 +249,10 @@ export function AdminModal({ visible, onClose }: AdminModalProps) {
             ))
           )}
 
-          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>İşe Giriş Yorumları ({employmentReviews.length})</Text>
+          {employmentReviews.length === 0 ? <EmptyState icon={Flag} title="İncelemede yorum yok" /> : employmentReviews.map(review=><Card key={review.id} style={styles.card}><Text style={[styles.cardTitle,{color:colors.textPrimary}]}>{review.jobTitle}</Text><Text style={[styles.hint,{color:colors.textSecondary}]}>{'★'.repeat(review.rating)}{'☆'.repeat(5-review.rating)} · {review.comment}</Text><View style={styles.decisionRow}><TouchableOpacity style={[styles.approveButton,{backgroundColor:colors.success}]} onPress={()=>handleReviewDecision(review.id,'approved')} disabled={actingId===review.id}><Text style={[styles.decisionButtonText,{color:colors.background}]}>Yayınla</Text></TouchableOpacity><TouchableOpacity style={[styles.rejectButton,{borderColor:colors.danger}]} onPress={()=>handleReviewDecision(review.id,'rejected')} disabled={actingId===review.id}><Text style={[styles.decisionButtonText,{color:colors.danger}]}>Reddet</Text></TouchableOpacity></View></Card>)}
+
+          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}> 
             Şikâyetler ({reports.length})
           </Text>
           {reports.length === 0 ? (

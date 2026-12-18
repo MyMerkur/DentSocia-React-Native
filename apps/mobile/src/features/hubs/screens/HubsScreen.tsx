@@ -83,7 +83,7 @@ export function HubsScreen() {
     setActiveTab("managed");
   }
 
-  const activeTabBorderStyle = { borderBottomColor: colors.accentGold };
+  const activeTabBorderStyle = { backgroundColor: colors.surface };
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -105,7 +105,7 @@ export function HubsScreen() {
         ) : null}
       </View>
 
-      <View style={[styles.tabBar, { borderBottomColor: colors.border }]}>
+      <View style={[styles.tabBar, { borderBottomColor: colors.border, backgroundColor: colors.surfaceElevated, borderRadius: 14, padding: 4, marginHorizontal: 16 }]}>
         <TouchableOpacity
           style={[
             styles.tabButton,
@@ -252,14 +252,15 @@ const styles = StyleSheet.create({
   },
   tabBar: {
     flexDirection: 'row',
-    borderBottomWidth: 1,
+    borderBottomWidth: 0,
     marginHorizontal: spacing.md,
   },
   tabButton: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: spacing.sm,
-    borderBottomWidth: 2,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderBottomWidth: 0,
     borderBottomColor: 'transparent',
   },
   tabText: {

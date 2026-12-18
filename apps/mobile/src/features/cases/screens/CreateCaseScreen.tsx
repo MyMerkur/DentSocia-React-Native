@@ -1,6 +1,6 @@
 import { StepsIndicator } from '../../../components/StepsIndicator';
 import { ModalShell } from '../../../components/ModalShell';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Image,
   ScrollView,
@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
+import { pick, types } from '@react-native-documents/picker';
 import {
   getApiErrorMessage,
   uploadFileToPresignedUrl,
@@ -30,6 +31,7 @@ import { Input } from '../../../components/Input';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { InstagramImportModal } from '../components/InstagramImportModal';
+import { getCaseDrafts, saveCaseDraft, deleteCaseDraft, type CaseDraftItem } from '../../../services/caseApi';
 
 const STAGES: { key: CaseStage; label: string }[] = [
   { key: 'before', label: 'Öncesi' },
@@ -39,6 +41,14 @@ const STAGES: { key: CaseStage; label: string }[] = [
 
 export function CreateCaseScreen() {
   const [designStep, setDesignStep] = useState(0);
+  const [draftsVisible, setDraftsVisible] = useState(false);
+  const [drafts, setDrafts] = useState<CaseDraftItem[]>([]);
+  const [draftId, setDraftId] = useState<string | undefined>();
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [consentConfirmed, setConsentConfirmed] = useState(false);
+  const [consentDocument, setConsentDocument] = useState<{ storageKey: string; name: string } | null>(null);
+  const [uploadingConsent, setUploadingConsent] = useState(false);
+  const [sharingScope, setSharingScope] = useState<'colleagues' | 'public'>('colleagues');
   const [draftPageVisible, setDraftPageVisible] = useState(false);
   const { colors } = useTheme();
   const thumbnailStyle = { backgroundColor: colors.surfaceElevated };
@@ -68,6 +78,37 @@ export function CreateCaseScreen() {
   const [generatingDraft, setGeneratingDraft] = useState(false);
   const [draftError, setDraftError] = useState<string | null>(null);
   const [instagramModalVisible, setInstagramModalVisible] = useState(false);
+
+  useEffect(() => { getCaseDrafts().then(setDrafts).catch(() => setDrafts([])); }, []);
+
+  async function handleSaveDraft() {
+    setSavingDraft(true);
+    try {
+      const saved = await saveCaseDraft({ title, description, specialties, images: images.map(({storageKey,stage})=>({storageKey,stage})), patientConsentConfirmed: consentConfirmed, consentDocumentKey: consentDocument?.storageKey, sharingScope });
+      setDraftId(saved.id);
+      setDrafts(current => [saved, ...current.filter(item => item.id !== saved.id)]);
+      setSuccessMessage('Taslağın kaydedildi. Daha sonra devam edebilirsin.');
+    } catch (err) { setError(getApiErrorMessage(err, 'Taslak kaydedilemedi')); }
+    finally { setSavingDraft(false); }
+  }
+
+  function resumeDraft(draft: CaseDraftItem) {
+    setDraftId(draft.id);
+    setTitle(draft.title ?? '');
+    setDescription(draft.description ?? '');
+    setSpecialties(draft.specialties ?? []);
+    setImages(draft.images.map(image => ({storageKey:image.storageKey,stage:image.stage,previewUri:image.url ?? ''})));
+    setConsentConfirmed(draft.patientConsentConfirmed ?? false);
+    setConsentDocument(draft.consentDocumentKey ? { storageKey: draft.consentDocumentKey, name: 'Yüklenmiş rıza formu.pdf' } : null);
+    setSharingScope(draft.sharingScope ?? 'colleagues');
+    setDesignStep(0);
+    setDraftsVisible(false);
+  }
+
+  async function removeDraft(id: string) {
+    try { await deleteCaseDraft(id); setDrafts(current => current.filter(item => item.id !== id)); if (draftId === id) setDraftId(undefined); }
+    catch (err) { setError(getApiErrorMessage(err, 'Taslak silinemedi')); }
+  }
 
   async function handleSelectInstagramMedia(media: { mediaUrl: string; caption: string }) {
     setInstagramModalVisible(false);
@@ -161,7 +202,35 @@ export function CreateCaseScreen() {
     setImages((current) => current.filter((_, i) => i !== index));
   }
 
+  async function handleUploadConsentDocument() {
+    try {
+      const [file] = await pick({ type: [types.pdf], mode: 'import' });
+      if (!file?.uri) return;
+      if (file.type && file.type !== 'application/pdf') {
+        setError('Yalnızca PDF formatındaki rıza formu eklenebilir.');
+        return;
+      }
+      if (file.size && file.size > 10 * 1024 * 1024) {
+        setError('Rıza formu en fazla 10 MB olabilir.');
+        return;
+      }
+      setUploadingConsent(true);
+      setError(null);
+      const { uploadUrl, storageKey } = await requestImageUploadUrl('application/pdf');
+      await uploadFileToPresignedUrl(uploadUrl, file.uri, 'application/pdf');
+      setConsentDocument({ storageKey, name: file.name ?? 'Hasta rıza formu.pdf' });
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Rıza formu yüklenemedi'));
+    } finally {
+      setUploadingConsent(false);
+    }
+  }
+
   async function handleSubmit() {
+    if (!consentConfirmed || !consentDocument) {
+      setError('Vaka görsellerini paylaşmak için imzalı rıza formunu ekleyip onaylamalısın.');
+      return;
+    }
     setSubmitting(true);
     setError(null);
     setSuccessMessage(null);
@@ -171,11 +240,18 @@ export function CreateCaseScreen() {
         description: description || undefined,
         specialties,
         images: images.map(({ storageKey, stage }) => ({ storageKey, stage })),
+        patientConsentConfirmed: consentConfirmed,
+        consentDocumentKey: consentDocument.storageKey,
+        sharingScope,
       });
+      if (draftId) { await deleteCaseDraft(draftId).catch(() => undefined); setDrafts(current => current.filter(item => item.id !== draftId)); setDraftId(undefined); }
       setTitle("");
       setDescription("");
       setSpecialties([]);
       setImages([]);
+      setConsentConfirmed(false);
+      setConsentDocument(null);
+      setSharingScope('colleagues');
       setSuccessMessage("Vaka paylaşıldı. Ana akıştan görebilirsin.");
     } catch (err) {
       setError(getApiErrorMessage(err, "Vaka paylaşılamadı"));
@@ -191,6 +267,7 @@ export function CreateCaseScreen() {
           steps={['İçerik', 'Görseller', 'Son kontrol']}
           activeIndex={designStep}
         />
+        <TouchableOpacity accessibilityRole="button" onPress={() => setDraftsVisible(true)} style={styles.draftsLink}><Text style={[styles.draftsLinkText,{color:colors.accentBlue}]}>Taslaklarım · {drafts.length}</Text></TouchableOpacity>
         {designStep === 0 ? (
           <>
             <Text style={[styles.pageTitle, labelStyle]}>Vakanı paylaş.</Text>
@@ -281,9 +358,17 @@ export function CreateCaseScreen() {
         ) : null}
         {designStep === 2 ? (
           <View>
-            <Text style={[styles.pageTitle, labelStyle]}>
-              {title || 'Vaka önizleme'}
-            </Text>
+            <Text style={[styles.pageTitle, labelStyle]}>Hasta rızası</Text>
+            <Text style={[styles.reviewBody,{color:colors.textSecondary}]}>İmzalı bilgilendirilmiş onam formunu PDF olarak ekle ve hastanın rızasını doğrula.</Text>
+            <TouchableOpacity accessibilityRole="button" disabled={uploadingConsent} onPress={handleUploadConsentDocument} style={[styles.scopeCard,{backgroundColor:colors.surface,borderColor:colors.border,marginTop:16}]}>
+              <Text style={{fontSize:20,color:colors.accentBlue}}>▤</Text>
+              <View style={{flex:1}}><Text style={[styles.scopeTitle,labelStyle]}>{uploadingConsent ? 'PDF yükleniyor…' : consentDocument ? consentDocument.name : 'Rıza formu PDF ekle'}</Text><Text style={[styles.consentCopy,{color:colors.textSecondary}]}>{consentDocument ? 'Dosya yüklendi · başka dosya seçmek için dokun' : 'PDF, en fazla 10 MB'}</Text></View>
+              <Text style={{color:colors.accentBlue,fontSize:12,fontWeight:'700'}}>{consentDocument ? 'Değiştir' : 'Ekle'}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{checked:consentConfirmed}} onPress={()=>setConsentConfirmed(value=>!value)} style={[styles.consentCard,{backgroundColor:consentConfirmed?colors.iceBg:colors.surface,borderColor:consentConfirmed?colors.accentBlue:colors.border}]}><View style={[styles.consentCheck,{borderColor:consentConfirmed?colors.accentBlue:colors.border,backgroundColor:consentConfirmed?colors.accentBlue:'transparent'}]}>{consentConfirmed?<Text style={{color:colors.surface,fontWeight:'700'}}>✓</Text>:null}</View><View style={{flex:1}}><Text style={[styles.label,labelStyle]}>Hasta rızası alındı</Text><Text style={[styles.consentCopy,{color:colors.textSecondary}]}>Hastanın kimliğini açığa çıkaran bilgi ve görselleri kaldırdım.</Text></View></TouchableOpacity>
+            <Text style={[styles.label,labelStyle]}>Paylaşım kapsamı</Text>
+            {([['colleagues','Meslektaşlarla paylaşım','Yalnızca doğrulanmış diş hekimliği profesyonelleri görür'],['public','Toplulukla paylaşım','DentSocia hesabı olan tüm üyeler görebilir']] as const).map(([key,title,copy])=><TouchableOpacity key={key} accessibilityRole="radio" accessibilityState={{checked:sharingScope===key}} onPress={()=>setSharingScope(key)} style={[styles.scopeCard,{backgroundColor:colors.surface,borderColor:sharingScope===key?colors.accentBlue:colors.border}]}><View style={[styles.radio,{borderColor:sharingScope===key?colors.accentBlue:colors.border}]}>{sharingScope===key?<View style={[styles.radioDot,{backgroundColor:colors.accentBlue}]}/>:null}</View><View style={{flex:1}}><Text style={[styles.scopeTitle,labelStyle]}>{title}</Text><Text style={[styles.consentCopy,{color:colors.textSecondary}]}>{copy}</Text></View></TouchableOpacity>)}
+            <Text style={[styles.label,labelStyle,{marginTop:18}]}>{title || 'Vaka önizleme'}</Text>
             <Text style={[styles.reviewBody, labelStyle]}>{description}</Text>
             <Text style={[styles.label, labelStyle]}>
               {specialties.join(' · ')}
@@ -328,7 +413,13 @@ export function CreateCaseScreen() {
             style={styles.submitButton}
           />
         )}
+        <Button label={savingDraft ? 'Kaydediliyor…' : draftId ? 'Taslağı güncelle' : 'Taslak olarak kaydet'} variant="secondary" onPress={handleSaveDraft} loading={savingDraft} style={styles.saveDraftButton} />
       </ScrollView>
+      <ModalShell visible={draftsVisible} onClose={()=>setDraftsVisible(false)}>
+        <Text style={[styles.pageTitle,labelStyle]}>Taslaklar ve ilerleme</Text>
+        <Text style={[styles.consentCopy,{color:colors.textSecondary,marginBottom:14}]}>Kaydettiğin vakalara kaldığın yerden devam et.</Text>
+        {drafts.length ? drafts.map(draft=><View key={draft.id} style={[styles.draftRow,{backgroundColor:colors.surface,borderColor:colors.border}]}><TouchableOpacity onPress={()=>resumeDraft(draft)} style={{flex:1}}><Text style={[styles.draftTitle,labelStyle]}>{draft.title || 'Başlıksız vaka taslağı'}</Text><Text style={[styles.consentCopy,{color:colors.textSecondary}]}>{draft.images.length} görsel · {new Date(draft.updatedAt).toLocaleDateString('tr-TR')}</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" onPress={()=>removeDraft(draft.id)}><Text style={{color:colors.danger,fontSize:11}}>Sil</Text></TouchableOpacity></View>) : <Text style={[styles.consentCopy,{color:colors.textSecondary}]}>Henüz kaydedilmiş taslak yok.</Text>}
+      </ModalShell>
       <ModalShell
         visible={draftPageVisible}
         onClose={() => setDraftPageVisible(false)}
@@ -433,11 +524,12 @@ const styles = StyleSheet.create({
   reviewImage: {
     width: '100%',
     aspectRatio: 1.3,
-    borderRadius: 6,
+    borderRadius: 16,
     marginVertical: 14,
   },
   container: {
-    padding: spacing.lg,
+    padding: spacing.md,
+    paddingBottom: 36,
   },
   aiDraftSection: {
     marginBottom: spacing.lg,
@@ -511,4 +603,16 @@ const styles = StyleSheet.create({
   submitButton: {
     marginTop: spacing.lg,
   },
+  draftsLink: { alignSelf: 'flex-end', paddingVertical: 8 },
+  draftsLinkText: { fontFamily: 'Manrope-Bold', fontSize: 11 },
+  consentCard: { borderWidth: 1, borderRadius: 14, padding: 13, flexDirection: 'row', gap: 10, alignItems: 'center', marginBottom: 14 },
+  consentCheck: { width: 21, height: 21, borderRadius: 7, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  consentCopy: { fontSize: 10, lineHeight: 16 },
+  scopeCard: { borderWidth: 1, borderRadius: 14, padding: 12, flexDirection: 'row', gap: 10, alignItems: 'center', marginBottom: 8 },
+  radio: { width: 19, height: 19, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  radioDot: { width: 9, height: 9, borderRadius: 5 },
+  scopeTitle: { fontFamily: 'Manrope-Bold', fontSize: 11, marginBottom: 3 },
+  draftRow: { borderWidth: 1, borderRadius: 14, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 },
+  draftTitle: { fontFamily: 'Manrope-Bold', fontSize: 12, marginBottom: 4 },
+  saveDraftButton: { marginTop: spacing.sm },
 });

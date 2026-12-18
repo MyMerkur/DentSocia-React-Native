@@ -37,9 +37,7 @@ export function DiscoverScreen() {
   return (
     <View style={[styles.page, { backgroundColor: colors.surface }]}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={[styles.eyebrow, { color: colors.textSecondary }]}>
-          DENTSOCIA / KEŞFET
-        </Text>
+        <Text style={[styles.eyebrow, { color: colors.textSecondary }]}>DENTSOCIA  /  KEŞFET</Text>
         <Text style={[styles.title, { color: colors.textPrimary }]}>
           Mesleğinin çevresinde.
         </Text>
@@ -142,7 +140,7 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     marginTop: 10,
   },
-  feature: { padding: 24, borderRadius: 8, marginVertical: 25 },
+  feature: { padding: 22, borderRadius: 18, marginVertical: 20 },
   featureTitle: {
     fontFamily: fontFamilies.bold,
     fontSize: 28,

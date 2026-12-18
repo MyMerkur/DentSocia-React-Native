@@ -175,10 +175,11 @@ export function CreateJobModal({
     >
       <ScrollView>
         <Text style={[styles.title, { color: colors.textPrimary }]}>
-          Ekibine yeni bir meslektaş.
+          {designStep === 0 ? 'Pozisyon ve çalışma düzeni' : designStep === 1 ? 'Ödeme modeli' : 'Klinik olanakları'}
         </Text>
+        <Text style={[styles.subtitle,{color:colors.textSecondary}]}>Ekibine yeni bir meslektaş bulmak için ilanını adım adım tamamla.</Text>
         <StepsIndicator
-          steps={['Pozisyon', 'Çalışma koşulları', 'Ücret ve olanaklar']}
+          steps={['Pozisyon', 'Ödeme modeli', 'Olanaklar']}
           activeIndex={designStep}
         />
         {designStep === 0 ? (
@@ -215,71 +216,26 @@ export function CreateJobModal({
               selected={branch}
               onChange={setBranch}
             />
+            <ChipSingleSelect label="Çalışma tipi" options={JOB_WORK_TYPES} selected={workType} onChange={setWorkType} />
+            <ChipMultiSelect label="Çalışma günleri" options={JOB_WEEKDAYS} selected={workDays} onChange={setWorkDays} />
+            <View style={styles.timeRow}>
+              <Input style={styles.timeField} label="Başlangıç" placeholder="09:00" value={workHoursStart} onChangeText={setWorkHoursStart} />
+              <Input style={styles.timeField} label="Bitiş" placeholder="18:00" value={workHoursEnd} onChangeText={setWorkHoursEnd} />
+            </View>
+            <ChipSingleSelect label="Tecrübe" options={JOB_EXPERIENCE_LEVELS} selected={experienceLevel} onChange={setExperienceLevel} />
+            <ChipSingleSelect label="Sigorta" options={SGK_OPTIONS} selected={sgkChoice} onChange={setSgkChoice} />
+            <Text style={[styles.label,{color:colors.textPrimary}]}>Aranan yetkinlikler</Text>
+            <TagPicker selected={specialties} onChange={setSpecialties} />
           </>
         ) : null}
         {designStep === 1 ? (
           <>
-            <ChipSingleSelect
-              label="Çalışma tipi"
-              options={JOB_WORK_TYPES}
-              selected={workType}
-              onChange={setWorkType}
-            />
-            <ChipMultiSelect
-              label="Çalışma günleri"
-              options={JOB_WEEKDAYS}
-              selected={workDays}
-              onChange={setWorkDays}
-            />
-
-            <View style={styles.timeRow}>
-              <Input
-                style={styles.timeField}
-                label="Başlangıç"
-                placeholder="09:00"
-                value={workHoursStart}
-                onChangeText={setWorkHoursStart}
-              />
-              <Input
-                style={styles.timeField}
-                label="Bitiş"
-                placeholder="18:00"
-                value={workHoursEnd}
-                onChangeText={setWorkHoursEnd}
-              />
-            </View>
-
             <ChipSingleSelect
               label="Ödeme modeli"
               options={JOB_PAYMENT_MODELS}
               selected={paymentModel}
               onChange={setPaymentModel}
             />
-            <ChipSingleSelect
-              label="Tecrübe"
-              options={JOB_EXPERIENCE_LEVELS}
-              selected={experienceLevel}
-              onChange={setExperienceLevel}
-            />
-            <ChipSingleSelect
-              label="Sigorta"
-              options={SGK_OPTIONS}
-              selected={sgkChoice}
-              onChange={setSgkChoice}
-            />
-
-            <Text style={[styles.label, { color: colors.textPrimary }]}>
-              Aranan yetkinlikler
-            </Text>
-            <TagPicker selected={specialties} onChange={setSpecialties} />
-          </>
-        ) : null}
-        {designStep === 2 ? (
-          <>
-            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-              Ücret ve klinik olanakları
-            </Text>
-
             <View style={styles.timeRow}>
               <Input
                 style={styles.timeField}
@@ -315,7 +271,11 @@ export function CreateJobModal({
               onChangeText={setPremiumPercentage}
               keyboardType="numeric"
             />
-
+          </>
+        ) : null}
+        {designStep === 2 ? (
+          <>
+            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Klinik olanakları</Text>
             <ChipMultiSelect
               label="Klinik olanakları"
               options={JOB_CLINIC_AMENITIES}
@@ -343,36 +303,6 @@ export function CreateJobModal({
             </View>
           </>
         ) : null}
-        {designStep === 3 ? (
-          <View testID="screen-D05">
-            <Text style={[styles.title, { color: colors.textPrimary }]}>
-              {title}
-            </Text>
-            {[
-              description,
-              location,
-              position,
-              branch,
-              workType,
-              workDays.join(' · '),
-              `${workHoursStart}–${workHoursEnd}`,
-              paymentModel,
-              experienceLevel,
-              sgkChoice,
-              salaryMin || salaryMax
-                ? `${salaryMin || '—'}–${salaryMax || '—'} ${salaryType || ''}`
-                : 'Maaş belirtilmemiş',
-              specialties.join(' · '),
-              clinicAmenities.join(' · '),
-            ]
-              .filter(Boolean)
-              .map((value, index) => (
-                <Text key={index} style={{ color: colors.textSecondary }}>
-                  {value}
-                </Text>
-              ))}
-          </View>
-        ) : null}
         {error ? (
           <Text style={[styles.error, { color: colors.danger }]}>{error}</Text>
         ) : null}
@@ -393,7 +323,7 @@ export function CreateJobModal({
               style={styles.flexButton}
             />
           ) : null}
-          {designStep < 3 ? (
+          {designStep < 2 ? (
             <Button
               label="Devam et →"
               onPress={() => setDesignStep(designStep + 1)}
@@ -414,6 +344,7 @@ export function CreateJobModal({
 }
 
 const styles = StyleSheet.create({
+  subtitle: { fontSize: 12, lineHeight: 18, marginBottom: 14 },
   title: {
     fontSize: typography.sizes.md,
     fontWeight: typography.weights.semibold,

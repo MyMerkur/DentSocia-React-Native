@@ -6,6 +6,7 @@ import {
   listPendingDueByCandidate,
   answerById,
   getStatsByEmployer,
+  listAnsweredByCandidate,
 } from "../repositories/postHireVerification.repository";
 import { notifyPostHireVerificationDue } from "./notification.service";
 import { POST_HIRE_VERIFICATION_DELAY_MS } from "../models/PostHireVerification";
@@ -44,6 +45,11 @@ export async function scheduleVerification(job: JobForScheduling, candidateId: s
 
 export async function listMyPendingVerifications(userId: string) {
   const items = await listPendingDueByCandidate(new Types.ObjectId(userId));
+  return items.map(serialize);
+}
+
+export async function listMyAnsweredVerifications(userId: string) {
+  const items = await listAnsweredByCandidate(new Types.ObjectId(userId));
   return items.map(serialize);
 }
 

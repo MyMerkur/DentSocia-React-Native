@@ -22,32 +22,43 @@ async function createNotification(userId: string, type: NotificationType, title:
     body,
   });
 
+  const preferenceKey = type === "kyc_status" || type === "post_hire_verification_due"
+    ? "verification"
+    : type === "new_application" || type === "application_status" || type === "job_expiry_reminder" || type === "saved_search_match"
+      ? "applications"
+      : type === "new_message"
+        ? "messages"
+        : type === "new_match"
+          ? "matches"
+          : type === "reference_request" || type === "reference_written"
+            ? "references"
+            : "community";
+  let canDeliver = true;
+  let recipientEmail: string | null = null;
   try {
     const user = await findUserById(userId);
     if (user) {
-      await sendEmail({ to: user.email, subject: title, text: body });
+      recipientEmail = user.email;
+      canDeliver = user.notificationPreferences?.[preferenceKey] ?? true;
     }
   } catch (error) {
-    if (error instanceof EmailNotConfiguredError) {
-      logger.info("notification.email.skipped", { userId, reason: error.message });
-    } else {
-      logger.error("notification.email.failed", {
-        userId,
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
+    logger.error("notification.preference_lookup.failed", { userId, error: error instanceof Error ? error.message : String(error) });
   }
 
-  try {
-    await sendPushToUser(userId, { title, body });
-  } catch (error) {
-    if (error instanceof PushNotConfiguredError) {
-      logger.info("notification.push.skipped", { userId, reason: error.message });
-    } else {
-      logger.error("notification.push.failed", {
-        userId,
-        error: error instanceof Error ? error.message : String(error),
-      });
+  if (canDeliver && recipientEmail) {
+    try {
+      await sendEmail({ to: recipientEmail, subject: title, text: body });
+    } catch (error) {
+      if (error instanceof EmailNotConfiguredError) logger.info("notification.email.skipped", { userId, reason: error.message });
+      else logger.error("notification.email.failed", { userId, error: error instanceof Error ? error.message : String(error) });
+    }
+  }
+  if (canDeliver) {
+    try {
+      await sendPushToUser(userId, { title, body });
+    } catch (error) {
+      if (error instanceof PushNotConfiguredError) logger.info("notification.push.skipped", { userId, reason: error.message });
+      else logger.error("notification.push.failed", { userId, error: error instanceof Error ? error.message : String(error) });
     }
   }
 

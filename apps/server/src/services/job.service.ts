@@ -8,6 +8,7 @@ import {
   updateJobStatus,
   extendJob as extendJobRecord,
   markJobFilled as markJobFilledRecord,
+  markJobFilledExternally as markJobFilledExternallyRecord,
 } from "../repositories/job.repository";
 import { findApplicationById } from "../repositories/application.repository";
 import {
@@ -252,4 +253,14 @@ export async function markJobFilled(userId: string, jobId: string, applicationId
   const user = await findUserById(userId);
   const employer = await resolveUserSummary(user!);
   return serializeJob(updated!, employer);
+}
+
+export async function markJobFilledExternally(userId: string, jobId: string) {
+  const job = await findJobById(jobId);
+  if (!job) throw new HttpError("İlan bulunamadı", 404);
+  if (job.employerId.toString() !== userId) throw new HttpError("Bu ilanı yönetme yetkiniz yok", 403);
+  if (job.status !== "open") throw new HttpError("Bu ilan zaten kapalı", 409);
+  const updated = await markJobFilledExternallyRecord(jobId);
+  const user = await findUserById(userId);
+  return serializeJob(updated!, await resolveUserSummary(user!));
 }

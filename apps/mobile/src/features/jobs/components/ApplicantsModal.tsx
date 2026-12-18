@@ -8,18 +8,20 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
-import { Users } from 'lucide-react-native';
+import { CheckCircle2, Users } from 'lucide-react-native';
 import { getApiErrorMessage } from '@dentsocia/api-client';
 import { radii, spacing, typography } from '@dentsocia/ui-tokens';
 import { ModalShell } from '../../../components/ModalShell';
 import { Avatar } from '../../../components/Avatar';
 import { Badge } from '../../../components/Badge';
+import { Button } from '../../../components/Button';
 import { EmptyState } from '../../../components/EmptyState';
 import { SkeletonRow } from '../../../components/Skeleton';
 import {
   getJobApplications,
   updateApplicationStatus,
   markJobFilled,
+  markJobFilledExternally,
   type JobApplicantItem,
   type JobItem,
 } from '../../../services/jobApi';
@@ -32,6 +34,7 @@ interface ApplicantsModalProps {
   visible: boolean;
   job: JobItem | null;
   onClose: () => void;
+  onFilled?: (job: JobItem) => void;
 }
 
 const SHEET_HEIGHT: ViewStyle = { maxHeight: '80%' };
@@ -40,6 +43,7 @@ export function ApplicantsModal({
   visible,
   job,
   onClose,
+  onFilled,
 }: ApplicantsModalProps) {
   const { colors } = useTheme();
   const [applicants, setApplicants] = useState<JobApplicantItem[]>([]);
@@ -49,6 +53,8 @@ export function ApplicantsModal({
   const [messageTargetId, setMessageTargetId] = useState<string | null>(null);
   const [profileTargetId, setProfileTargetId] = useState<string | null>(null);
   const [fillingId, setFillingId] = useState<string | null>(null);
+  const [filledApplicantName, setFilledApplicantName] = useState<string | null>(null);
+  const [fillPickerVisible,setFillPickerVisible]=useState(false);
 
   useEffect(() => {
     if (!visible || !job) {
@@ -85,13 +91,24 @@ export function ApplicantsModal({
     }
     setFillingId(applicationId);
     try {
-      await markJobFilled(job.id, applicationId);
+      const updatedJob = await markJobFilled(job.id, applicationId);
+      onFilled?.(updatedJob);
+      setFilledApplicantName(applicants.find(item => item.id === applicationId)?.applicant.displayName ?? null);
+      setFillPickerVisible(false);
       onClose();
     } catch (err) {
       setError(getApiErrorMessage(err, 'Pozisyon doldu olarak işaretlenemedi'));
     } finally {
       setFillingId(null);
     }
+  }
+
+  async function handleExternalFill(){
+    if(!job)return;
+    setFillingId('external');
+    try { const updatedJob=await markJobFilledExternally(job.id); onFilled?.(updatedJob); setFilledApplicantName('Platform dışından bir aday'); setFillPickerVisible(false); onClose(); }
+    catch(err){setError(getApiErrorMessage(err,'Pozisyon kapatılamadı'));}
+    finally{setFillingId(null);}
   }
 
   return (
@@ -236,7 +253,7 @@ export function ApplicantsModal({
                           styles.fillButton,
                           { backgroundColor: colors.accentGold },
                         ]}
-                        onPress={() => handleMarkFilled(applicant.id)}
+                        onPress={() => setFillPickerVisible(true)}
                         disabled={fillingId === applicant.id}
                       >
                         <Text
@@ -255,6 +272,23 @@ export function ApplicantsModal({
             ))}
           </ScrollView>
         )}
+      </ModalShell>
+
+      <ModalShell visible={fillPickerVisible} onClose={()=>setFillPickerVisible(false)}>
+        <Text style={[styles.filledKicker,{color:colors.textSecondary}]}>İLAN GÜNCELLEMESİ</Text>
+        <Text style={[styles.filledTitle,{color:colors.textPrimary}]}>Pozisyonu kimle doldurdun?</Text>
+        <Text style={[styles.filledCopy,{color:colors.textSecondary}]}>İşe aldığın adayı seç veya platform dışından birini belirt.</Text>
+        {applicants.filter(item=>item.status==='accepted').map(item=><TouchableOpacity key={item.id} accessibilityRole="button" onPress={()=>handleMarkFilled(item.id)} disabled={fillingId!==null} style={[styles.fillChoice,{backgroundColor:colors.surface,borderColor:colors.border}]}><Avatar name={item.applicant.displayName} imageUrl={item.applicant.avatarUrl} size="sm"/><Text style={[styles.fillChoiceName,{color:colors.textPrimary}]}>{item.applicant.displayName}</Text><CheckCircle2 size={17} color={colors.accentBlue}/></TouchableOpacity>)}
+        <TouchableOpacity accessibilityRole="button" onPress={handleExternalFill} disabled={fillingId!==null} style={[styles.externalChoice,{borderColor:colors.border}]}><Text style={[styles.fillChoiceName,{color:colors.textPrimary}]}>Platform dışından biri</Text><Text style={[styles.message,{color:colors.textSecondary}]}>Başka bir kanaldan işe alım yaptım</Text></TouchableOpacity>
+        {error?<Text style={[styles.error,{color:colors.danger}]}>{error}</Text>:null}
+      </ModalShell>
+
+      <ModalShell visible={filledApplicantName !== null} onClose={() => setFilledApplicantName(null)}>
+        <View style={[styles.filledIcon,{backgroundColor:colors.iceBg}]}><CheckCircle2 size={26} color={colors.success}/></View>
+        <Text style={[styles.filledKicker,{color:colors.textSecondary}]}>İLAN GÜNCELLEMESİ</Text>
+        <Text style={[styles.filledTitle,{color:colors.textPrimary}]}>Pozisyonun doldu.</Text>
+        <Text style={[styles.filledCopy,{color:colors.textSecondary}]}>{filledApplicantName ? `${filledApplicantName} ekibine katılıyor.` : 'İlanın pozisyonu dolduruldu olarak işaretlendi.'}</Text>
+        <Button label="İlanlarıma dön" fullWidth onPress={() => setFilledApplicantName(null)} style={styles.filledButton}/>
       </ModalShell>
 
       <InboxModal
@@ -340,6 +374,14 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     alignSelf: 'flex-start',
   },
+  filledIcon: { width: 54, height: 54, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
+  filledKicker: { fontSize: 9, letterSpacing: 1, fontFamily: 'Manrope-Bold' },
+  filledTitle: { fontFamily: 'Manrope-Bold', fontSize: 25, letterSpacing: -0.5, marginTop: 7 },
+  filledCopy: { fontSize: 12, lineHeight: 18, marginTop: 6 },
+  filledButton: { marginTop: 20 },
+  fillChoice:{minHeight:54,borderWidth:1,borderRadius:13,paddingHorizontal:11,flexDirection:'row',alignItems:'center',gap:10,marginTop:8},
+  fillChoiceName:{fontFamily:'Manrope-Bold',fontSize:12,flex:1},
+  externalChoice:{borderWidth:1,borderRadius:13,padding:12,marginTop:8},
   rejectButton: {
     borderRadius: radii.sm,
     paddingHorizontal: spacing.md,

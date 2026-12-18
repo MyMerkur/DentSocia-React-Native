@@ -6,6 +6,7 @@ import {
   avatarUploadUrlSchema,
   affiliationSchema,
   requestAffiliationSchema,
+  notificationPreferencesSchema,
 } from "../validators/user.validator";
 import * as userService from "../services/user.service";
 import * as affiliationRequestService from "../services/affiliationRequest.service";
@@ -37,6 +38,17 @@ export async function updateCareerHandler(req: AuthenticatedRequest, res: Respon
   } catch (error) {
     next(error);
   }
+}
+
+export async function notificationPreferencesHandler(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    if (req.method === "GET") {
+      res.status(200).json(await userService.getNotificationPreferences(req.user!.id));
+      return;
+    }
+    const patch = notificationPreferencesSchema.parse(req.body);
+    res.status(200).json(await userService.updateNotificationPreferences(req.user!.id, patch));
+  } catch (error) { next(error); }
 }
 
 export async function avatarUploadUrlHandler(req: AuthenticatedRequest, res: Response, next: NextFunction) {

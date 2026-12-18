@@ -40,6 +40,17 @@ export interface OpenReport {
   createdAt: string;
 }
 
+export interface PendingEmploymentReview {
+  id: string; jobId: string; jobTitle: string; rating: number; comment: string; status: 'pending'; reviewNote: string; createdAt: string;
+}
+export async function getPendingEmploymentReviews(): Promise<PendingEmploymentReview[]> {
+  const {data}=await apiClient.get<{reviews:PendingEmploymentReview[]}>('/api/v1/employment-reviews/pending');
+  return data.reviews;
+}
+export async function moderateEmploymentReview(id:string,status:'approved'|'rejected',reviewNote=''):Promise<void>{
+  await apiClient.post(`/api/v1/employment-reviews/${id}/moderate`,{status,reviewNote});
+}
+
 export async function getOpenReports(): Promise<OpenReport[]> {
   const { data } = await apiClient.get<{ reports: OpenReport[] }>("/api/v1/reports", { params: { status: "open" } });
   return data.reports;
