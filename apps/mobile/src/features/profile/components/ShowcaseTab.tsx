@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useTabBarInset } from "../../../navigation/useTabBarInset";
 import { launchImageLibrary } from "react-native-image-picker";
 import { getApiErrorMessage, uploadFileToPresignedUrl } from "@dentsocia/api-client";
 import { EMPLOYER_ROLES, type MicroCompetencyTag } from "@dentsocia/shared-constants";
@@ -34,6 +35,7 @@ interface ShowcaseTabProps {
 }
 
 export function ShowcaseTab({ profile, onUpdated }: ShowcaseTabProps) {
+  const tabInset = useTabBarInset();
   const { colors } = useTheme();
   const isEmployer = (EMPLOYER_ROLES as readonly string[]).includes(profile.role);
   const [displayName, setDisplayName] = useState(profile.showcase.displayName);
@@ -220,7 +222,7 @@ export function ShowcaseTab({ profile, onUpdated }: ShowcaseTabProps) {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView contentContainerStyle={[styles.container, { paddingBottom: tabInset }]}>
       <TouchableOpacity style={styles.avatarWrapper} onPress={handlePickAvatar} disabled={uploadingAvatar}>
         {profile.showcase.avatarUrl ? (
           <Image source={{ uri: profile.showcase.avatarUrl }} style={styles.avatar} />

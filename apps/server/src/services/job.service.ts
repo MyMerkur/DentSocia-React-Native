@@ -20,6 +20,8 @@ import { scheduleVerification } from "./postHireVerification.service";
 import { notifyMatchingSavedSearches } from "./savedSearch.service";
 import { FEATURE_FLAGS } from "@dentsocia/shared-constants";
 import { EMPLOYER_ROLES, JOB_LIFETIME_MS, type JobStatus } from "../models/Job";
+import { SavedJobModel } from "../models/SavedJob";
+import { JobModel } from "../models/Job";
 import { HttpError } from "../utils/httpError";
 import { logger } from "../utils/logger";
 import { resolveUserSummary, type UserSummary, type UserSummarySource } from "../utils/userSummary";
@@ -183,6 +185,28 @@ export async function listOpenJobs(params: { cursor?: string; limit: number }) {
   };
 }
 
+export async function setJobSaved(userId: string, jobId: string, saved: boolean) {
+  const job = await findJobById(jobId);
+  if (!job) throw new HttpError("İlan bulunamadı", 404);
+  const filter = { jobId: new Types.ObjectId(jobId), userId: new Types.ObjectId(userId) };
+  if (saved) await SavedJobModel.updateOne(filter, { $setOnInsert: filter }, { upsert: true });
+  else await SavedJobModel.deleteOne(filter);
+  return { jobId, saved };
+}
+
+export async function listSavedJobs(userId: string) {
+  const rows = await SavedJobModel.find({ userId: new Types.ObjectId(userId) }).sort({ createdAt: -1 }).limit(100);
+  const jobs = await JobModel.find({ _id: { $in: rows.map((row) => row.jobId) } }).populate(
+    "employerId",
+    "email showcase.displayName showcase.avatarKey",
+  );
+  const byId = new Map(jobs.map((job) => [job._id.toString(), job]));
+  const ordered = rows.map((row) => byId.get(row.jobId.toString())).filter((job) => job !== undefined);
+  return Promise.all(
+    ordered.map(async (job) => serializeJob(job, await resolveUserSummary(job.employerId as unknown as UserSummarySource))),
+  );
+}
+
 export async function listMyJobs(userId: string) {
   const user = await findUserById(userId);
   if (!user) {
@@ -229,13 +253,24 @@ export async function extendJob(userId: string, jobId: string) {
 }
 
 // PRD v3 §8.3/§8.5 — "Pozisyon doldu" butonu ilanı kapatır ve doğrulama akışını tetikler.
-export async function markJobFilled(userId: string, jobId: string, applicationId: string) {
+export async function markJobFilled(userId: string, jobId: string, applicationId: string | null) {
   const job = await findJobById(jobId);
   if (!job) {
     throw new HttpError("İlan bulunamadı", 404);
   }
   if (job.employerId.toString() !== userId) {
     throw new HttpError("Bu ilanı yönetme yetkiniz yok", 403);
+  }
+
+  if (job.status !== "open") {
+    throw new HttpError("İlan zaten kapalı", 409);
+  }
+
+  // Platform dışından biriyle dolduysa doğrulama (90 gün sonra "şartlar gerçekleşti mi?") planlanmaz.
+  if (applicationId === null) {
+    const closed = await markJobFilledRecord(jobId, null);
+    const owner = await findUserById(userId);
+    return serializeJob(closed!, await resolveUserSummary(owner!));
   }
 
   const application = await findApplicationById(applicationId);

@@ -1,6 +1,12 @@
 import type { MicroCompetencyTag } from "@dentsocia/shared-constants";
 import { apiClient } from "./authApi";
 
+export interface EducationEntry {
+  institution: string;
+  program: string;
+  graduationYear: number | null;
+}
+
 export interface ExperienceEntry {
   title: string;
   workplace: string;
@@ -26,6 +32,12 @@ export interface CareerProfile {
   desiredPositions: MicroCompetencyTag[];
   experienceYears: number | null;
   experience: ExperienceEntry[];
+  education: EducationEntry[];
+  seekCities: string[];
+  seekWorkTypes: string[];
+  availableFrom: string;
+  seekNote: string;
+  showCases: boolean;
 }
 
 export interface UserProfile {
@@ -54,6 +66,12 @@ export interface CareerUpdateInput {
   desiredPositions?: MicroCompetencyTag[];
   experienceYears?: number;
   experience?: ExperienceEntry[];
+  education?: EducationEntry[];
+  seekCities?: string[];
+  seekWorkTypes?: string[];
+  availableFrom?: string;
+  seekNote?: string;
+  showCases?: boolean;
 }
 
 export async function getMe(): Promise<UserProfile> {
@@ -85,3 +103,23 @@ export async function deleteAccount(): Promise<void> {
   await apiClient.delete("/api/v1/users/me");
 }
 
+
+export type NotificationPrefKey =
+  | "messages"
+  | "applications"
+  | "savedSearches"
+  | "social"
+  | "weeklyDigest"
+  | "caseReminder"
+  | "announcements";
+export type NotificationPrefs = Record<NotificationPrefKey, boolean>;
+
+export async function getNotificationPrefs(): Promise<NotificationPrefs> {
+  const { data } = await apiClient.get<NotificationPrefs>("/api/v1/users/me/notification-preferences");
+  return data;
+}
+
+export async function updateNotificationPrefs(patch: Partial<NotificationPrefs>): Promise<NotificationPrefs> {
+  const { data } = await apiClient.patch<NotificationPrefs>("/api/v1/users/me/notification-preferences", patch);
+  return data;
+}

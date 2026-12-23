@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   createDrawerNavigator,
@@ -20,11 +20,9 @@ import {
   Trash2,
 } from "lucide-react-native";
 import { EMPLOYER_ROLES } from "@dentsocia/shared-constants";
-import { getApiErrorMessage } from "@dentsocia/api-client";
 import { fontFamilies, iconSizes, iconStrokeWidth, spacing } from "@dentsocia/ui-tokens";
 import { useTheme } from "../store/useThemeStore";
-import { useAuthStore } from "../store/useAuthStore";
-import { getMe, deleteAccount, type UserProfile } from "../services/profileApi";
+import { getMe, type UserProfile } from "../services/profileApi";
 import { logout } from "../services/authApi";
 import { MainTabNavigator } from "./MainTabNavigator";
 import { SubscriptionModal } from "../features/subscription/components/SubscriptionModal";
@@ -33,6 +31,7 @@ import { EventsModal } from "../features/events/components/EventsModal";
 import { BusinessModal } from "../features/business/components/BusinessModal";
 import { MatchesModal } from "../features/matching/components/MatchesModal";
 import { KycModal } from "../features/kyc/components/KycModal";
+import { confirmDeleteAccount } from "../features/settings/accountActions";
 import { AdminModal } from "../features/admin/components/AdminModal";
 
 const Drawer = createDrawerNavigator();
@@ -71,28 +70,6 @@ function AdminIcon({ size, color }: DrawerIconProps) {
 }
 function DeleteAccountIcon({ size, color }: DrawerIconProps) {
   return <Trash2 size={size} color={color} strokeWidth={iconStrokeWidth} />;
-}
-
-function confirmDeleteAccount() {
-  Alert.alert(
-    "Hesabını silmek istediğine emin misin?",
-    "Bu işlem geri alınamaz. Profilin, iletişim bilgilerin ve fotoğrafın kalıcı olarak silinir.",
-    [
-      { text: "Vazgeç", style: "cancel" },
-      {
-        text: "Hesabımı Sil",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await deleteAccount();
-            useAuthStore.getState().clearSession();
-          } catch (error) {
-            Alert.alert("Bir sorun oluştu", getApiErrorMessage(error, "Hesap silinemedi, lütfen tekrar deneyin"));
-          }
-        },
-      },
-    ],
-  );
 }
 
 // Everything that used to crowd ProfileScreen's header row (Aboneliğim/Kurslar/Etkinlikler/

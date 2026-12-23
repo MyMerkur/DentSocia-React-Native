@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from "react-native";
+import { useTabBarInset } from "../../../navigation/useTabBarInset";
 import { getApiErrorMessage } from "@dentsocia/api-client";
 import type { MicroCompetencyTag } from "@dentsocia/shared-constants";
 import { radii, spacing, typography } from "@dentsocia/ui-tokens";
@@ -7,7 +8,9 @@ import { useTheme } from "../../../store/useThemeStore";
 import { Input } from "../../../components/Input";
 import { Button } from "../../../components/Button";
 import { Card } from "../../../components/Card";
-import { updateCareer, type ExperienceEntry, type UserProfile } from "../../../services/profileApi";
+import { updateCareer, type EducationEntry, type ExperienceEntry, type UserProfile } from "../../../services/profileApi";
+import { SeekingListingModal } from "./SeekingListingModal";
+import { CvModal } from "./CvModal";
 import { TagPicker } from "../../../components/TagPicker";
 
 interface CareerTabProps {
@@ -16,6 +19,7 @@ interface CareerTabProps {
 }
 
 export function CareerTab({ profile, onUpdated }: CareerTabProps) {
+  const tabInset = useTabBarInset();
   const { colors } = useTheme();
   const textPrimaryStyle = { color: colors.textPrimary };
   const textSecondaryStyle = { color: colors.textSecondary };
@@ -29,11 +33,17 @@ export function CareerTab({ profile, onUpdated }: CareerTabProps) {
     profile.career.experienceYears != null ? String(profile.career.experienceYears) : "",
   );
   const [experience, setExperience] = useState<ExperienceEntry[]>(profile.career.experience);
+  const [education, setEducation] = useState<EducationEntry[]>(profile.career.education ?? []);
+  const [newInstitution, setNewInstitution] = useState("");
+  const [newProgram, setNewProgram] = useState("");
+  const [newGradYear, setNewGradYear] = useState("");
   const [newTitle, setNewTitle] = useState("");
   const [newWorkplace, setNewWorkplace] = useState("");
   const [newStartYear, setNewStartYear] = useState("");
   const [newEndYear, setNewEndYear] = useState("");
   const [saving, setSaving] = useState(false);
+  const [seekingVisible, setSeekingVisible] = useState(false);
+  const [cvVisible, setCvVisible] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function handleAddExperience() {
@@ -47,6 +57,27 @@ export function CareerTab({ profile, onUpdated }: CareerTabProps) {
     setNewWorkplace("");
     setNewStartYear("");
     setNewEndYear("");
+  }
+
+  function handleAddEducation() {
+    if (!newInstitution.trim() || !newProgram.trim()) {
+      setError("Kurum ve bölüm/program alanları zorunlu");
+      return;
+    }
+    const year = newGradYear ? Number(newGradYear) : null;
+    if (year !== null && (!Number.isInteger(year) || year < 1950 || year > new Date().getFullYear() + 8)) {
+      setError("Mezuniyet yılı geçerli değil");
+      return;
+    }
+    setError(null);
+    setEducation([...education, { institution: newInstitution.trim(), program: newProgram.trim(), graduationYear: year }]);
+    setNewInstitution("");
+    setNewProgram("");
+    setNewGradYear("");
+  }
+
+  function handleRemoveEducation(index: number) {
+    setEducation(education.filter((_, i) => i !== index));
   }
 
   function handleRemoveExperience(index: number) {
@@ -63,6 +94,7 @@ export function CareerTab({ profile, onUpdated }: CareerTabProps) {
         desiredPositions,
         experienceYears: experienceYears ? Number(experienceYears) : undefined,
         experience,
+        education,
       });
       onUpdated(updated);
     } catch (err) {
@@ -73,7 +105,17 @@ export function CareerTab({ profile, onUpdated }: CareerTabProps) {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView contentContainerStyle={[styles.container, { paddingBottom: tabInset }]}>
+      <View style={styles.actionsRow}>
+        <TouchableOpacity style={[styles.addButton, addButtonBorderStyle, styles.actionButton]} onPress={() => setSeekingVisible(true)}>
+          <Text style={[styles.addButtonText, accentGoldTextStyle]}>İş arıyorum ilanı</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={[styles.addButton, addButtonBorderStyle, styles.actionButton]} onPress={() => setCvVisible(true)}>
+          <Text style={[styles.addButtonText, accentGoldTextStyle]}>CV</Text>
+        </TouchableOpacity>
+      </View>
+      <SeekingListingModal visible={seekingVisible} onClose={() => setSeekingVisible(false)} profile={profile} onUpdated={(updated) => { setOpenToWork(updated.career.openToWork); onUpdated(updated); }} />
+      <CvModal visible={cvVisible} onClose={() => setCvVisible(false)} profile={profile} />
       <View style={styles.switchRow}>
         <Text style={[styles.label, textPrimaryStyle]}>İş arıyorum</Text>
         <Switch
@@ -144,6 +186,33 @@ export function CareerTab({ profile, onUpdated }: CareerTabProps) {
         </TouchableOpacity>
       </View>
 
+      <Text style={[styles.label, textPrimaryStyle]}>Eğitim</Text>
+      {education.length === 0 ? <Text style={[styles.experienceSubtitle, textSecondaryStyle]}>Henüz eğitim eklenmedi</Text> : null}
+      {education.map((entry, index) => (
+        <Card key={`${entry.institution}-${index}`} style={styles.experienceRow}>
+          <View style={styles.experienceRowContent}>
+            <View style={styles.experienceInfo}>
+              <Text style={[styles.experienceTitle, textPrimaryStyle]}>{entry.institution}</Text>
+              <Text style={[styles.experienceSubtitle, textSecondaryStyle]}>
+                {entry.program}
+                {entry.graduationYear ? ` · ${entry.graduationYear}` : ""}
+              </Text>
+            </View>
+            <TouchableOpacity onPress={() => handleRemoveEducation(index)}>
+              <Text style={[styles.removeText, dangerTextStyle]}>Sil</Text>
+            </TouchableOpacity>
+          </View>
+        </Card>
+      ))}
+      <View style={styles.addForm}>
+        <Input style={styles.field} placeholder="Kurum (örn. Ege Üniversitesi)" value={newInstitution} onChangeText={setNewInstitution} />
+        <Input style={styles.field} placeholder="Bölüm / program (örn. Diş Hekimliği)" value={newProgram} onChangeText={setNewProgram} />
+        <Input style={styles.field} placeholder="Mezuniyet yılı" keyboardType="number-pad" value={newGradYear} onChangeText={setNewGradYear} />
+        <TouchableOpacity style={[styles.addButton, addButtonBorderStyle]} onPress={handleAddEducation}>
+          <Text style={[styles.addButtonText, accentGoldTextStyle]}>Eğitim Ekle</Text>
+        </TouchableOpacity>
+      </View>
+
       {error ? <Text style={[styles.error, dangerTextStyle]}>{error}</Text> : null}
 
       <Button label="Kaydet" onPress={handleSave} loading={saving} fullWidth style={styles.saveButton} />
@@ -152,6 +221,8 @@ export function CareerTab({ profile, onUpdated }: CareerTabProps) {
 }
 
 const styles = StyleSheet.create({
+  actionsRow: { flexDirection: "row", gap: 8, marginBottom: 12 },
+  actionButton: { flex: 1 },
   container: {
     padding: spacing.lg,
   },

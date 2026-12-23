@@ -3,6 +3,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { LoginScreen } from "../features/auth/screens/LoginScreen";
 import { DesignPreviewScreen } from "../features/devPreview/screens/DesignPreviewScreen";
 import { AppDrawer } from "./AppDrawer";
+import { SettingsNavigator } from "./SettingsNavigator";
 import { useAuthStore } from "../store/useAuthStore";
 import { useTheme } from "../store/useThemeStore";
 
@@ -29,7 +30,10 @@ export function RootNavigator() {
     <NavigationContainer theme={navigationTheme}>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {isAuthenticated ? (
-          <Stack.Screen name="MainTabs" component={AppDrawer} />
+          <>
+            <Stack.Screen name="MainTabs" component={AppDrawer} />
+            <Stack.Screen name="Settings" component={SettingsNavigator} />
+          </>
         ) : (
           <Stack.Screen name="Login" component={LoginScreen} />
         )}

@@ -1,3 +1,5 @@
+import { findMessageById } from "../repositories/message.repository";
+import { findThreadById } from "../repositories/thread.repository";
 import { Types } from "mongoose";
 import { create as createRecord, listByStatus, resolve as resolveRecord } from "../repositories/report.repository";
 import { resolveUserSummary, type UserSummarySource } from "../utils/userSummary";
@@ -27,6 +29,14 @@ function serialize(report: Report & { _id: Types.ObjectId }) {
 // PRD v3 §5.1 — tek altyapı, hedefin gerçekten var olup olmadığı burada doğrulanmıyor;
 // admin inceleme sırasında ilgili içeriği kendi ekranından ayrıca kontrol eder.
 export async function createReport(reporterId: string, input: CreateReportInput) {
+  if (input.targetType === "message") {
+    // Mesaj raporu: yalnızca sohbetin katılımcısı, karşı tarafın mesajını raporlayabilir.
+    const message = await findMessageById(input.targetId);
+    if (!message) throw new HttpError("Mesaj bulunamadı", 404);
+    const thread = await findThreadById(message.threadId.toString());
+    if (!thread || !thread.participantIds.some((id) => id.toString() === reporterId)) throw new HttpError("Bu mesajı raporlama yetkiniz yok", 403);
+    if (message.senderId.toString() === reporterId) throw new HttpError("Kendi mesajınızı raporlayamazsınız", 400);
+  }
   const created = await createRecord({
     reporterId: new Types.ObjectId(reporterId),
     targetType: input.targetType,

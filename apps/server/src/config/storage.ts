@@ -2,6 +2,7 @@ import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } fro
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { randomUUID } from "crypto";
 import { env } from "./env";
+import { devDeleteObject, devReadObject, devStorageUrl, isDevLocalStorageEnabled } from "./devStorage";
 
 export class StorageNotConfiguredError extends Error {}
 
@@ -46,24 +47,30 @@ export function buildCaseImageStorageKey(userId: string, contentType: string): s
 }
 
 export async function createUploadUrl(key: string, contentType: string): Promise<string> {
+  if (isDevLocalStorageEnabled()) return devStorageUrl(key);
   ensureStorageConfigured();
   const command = new PutObjectCommand({ Bucket: env.R2_BUCKET, Key: key, ContentType: contentType });
   return getSignedUrl(getClient(), command, { expiresIn: UPLOAD_URL_TTL_SECONDS });
 }
 
 export async function createDownloadUrl(key: string): Promise<string> {
+  // Yerel geliştirmede R2 yokken örnek (seed) görseller doğrudan https adresi olarak saklanabilir.
+  if (env.NODE_ENV === "development" && /^https:\/\//.test(key)) return key;
+  if (isDevLocalStorageEnabled()) return devStorageUrl(key);
   ensureStorageConfigured();
   const command = new GetObjectCommand({ Bucket: env.R2_BUCKET, Key: key });
   return getSignedUrl(getClient(), command, { expiresIn: DOWNLOAD_URL_TTL_SECONDS });
 }
 
 export async function deleteObject(key: string): Promise<void> {
+  if (isDevLocalStorageEnabled()) return devDeleteObject(key);
   ensureStorageConfigured();
   const command = new DeleteObjectCommand({ Bucket: env.R2_BUCKET, Key: key });
   await getClient().send(command);
 }
 
 export async function downloadObject(key: string): Promise<{ buffer: Buffer; contentType: string }> {
+  if (isDevLocalStorageEnabled()) return devReadObject(key);
   ensureStorageConfigured();
   const command = new GetObjectCommand({ Bucket: env.R2_BUCKET, Key: key });
   const response = await getClient().send(command);

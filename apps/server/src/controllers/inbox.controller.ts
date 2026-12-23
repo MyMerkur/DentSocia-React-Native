@@ -1,6 +1,6 @@
 import type { Response, NextFunction } from "express";
 import type { AuthenticatedRequest } from "../middlewares/auth";
-import { startThreadSchema, sendMessageSchema, cursorQuerySchema } from "../validators/inbox.validator";
+import { startThreadSchema, sendMessageSchema, sendInterviewInviteSchema, interviewResponseSchema, cursorQuerySchema } from "../validators/inbox.validator";
 import * as inboxService from "../services/inbox.service";
 
 export async function startThreadHandler(req: AuthenticatedRequest, res: Response, next: NextFunction) {
@@ -24,6 +24,14 @@ export async function listThreadsHandler(req: AuthenticatedRequest, res: Respons
   }
 }
 
+export async function getThreadHandler(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    res.status(200).json(await inboxService.getThread(req.user!.id, req.params.threadId!));
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function listMessagesHandler(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   try {
     const { cursor } = cursorQuerySchema.parse(req.query);
@@ -36,9 +44,36 @@ export async function listMessagesHandler(req: AuthenticatedRequest, res: Respon
 
 export async function sendMessageHandler(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   try {
-    const { body } = sendMessageSchema.parse(req.body);
-    const result = await inboxService.sendMessage(req.user!.id, req.params.threadId!, body);
-    res.status(201).json(result);
+    const input = sendMessageSchema.parse(req.body);
+    const { message, created } = await inboxService.sendMessage(req.user!.id, req.params.threadId!, input);
+    res.status(created ? 201 : 200).json(message);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function markThreadReadHandler(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    res.status(200).json(await inboxService.markThreadRead(req.user!.id, req.params.threadId!));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function sendInterviewInviteHandler(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const input = sendInterviewInviteSchema.parse(req.body);
+    const { message, created } = await inboxService.sendInterviewInvite(req.user!.id, req.params.threadId!, input);
+    res.status(created ? 201 : 200).json(message);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function respondToInterviewInviteHandler(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const input = interviewResponseSchema.parse(req.body);
+    res.status(200).json(await inboxService.respondToInterviewInvite(req.user!.id, req.params.messageId!, input));
   } catch (error) {
     next(error);
   }

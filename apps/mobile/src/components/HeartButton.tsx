@@ -3,6 +3,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring } 
 import { fontFamilies } from "@dentsocia/ui-tokens";
 import { useTheme } from "../store/useThemeStore";
 import { HeartIcon } from "./icons";
+import { lightHaptic } from "../utils/haptics";
 
 interface HeartButtonProps {
   liked: boolean;
@@ -22,6 +23,7 @@ export function HeartButton({ liked, count, onToggle, size = 16 }: HeartButtonPr
       withSpring(1.35, { damping: 6, stiffness: 300 }),
       withSpring(1, { damping: 6, stiffness: 300 }),
     );
+    lightHaptic();
     onToggle();
   }
 

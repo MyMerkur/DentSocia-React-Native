@@ -1,98 +1,72 @@
-import { useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useEffect, useState } from "react";
+import { useRoute, type RouteProp } from "@react-navigation/native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Bookmark } from "lucide-react-native";
 import { EMPLOYER_ROLES } from "@dentsocia/shared-constants";
-import { iconSizes, iconStrokeWidth, spacing, typography } from "@dentsocia/ui-tokens";
+import { iconSizes, iconStrokeWidth, spacing } from "@dentsocia/ui-tokens";
 import { useAuthStore } from "../../../store/useAuthStore";
 import { JobListTab } from "../components/JobListTab";
 import { MyApplicationsTab } from "../components/MyApplicationsTab";
 import { MyPostingsTab } from "../components/MyPostingsTab";
 import { SavedSearchModal } from "../components/SavedSearchModal";
+import type { MainTabParamList } from "../../../navigation/MainTabNavigator";
 import { JobSwipeTab } from "../../matching/components/JobSwipeTab";
 import { useTheme } from "../../../store/useThemeStore";
 
 type CareerTab = "jobs" | "discover" | "applications" | "postings";
 
+// Figma H3 · İlanlar — büyük başlık + "Kayıtlı Aramalarım" ikonu. Keşfet/Başvurularım/İlanlarım
+// Figma'da ayrı ekranlar; burada başlığın altında çip olarak duruyor (başvurular H6, ilanlarım K2).
 export function CareerScreen() {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const role = useAuthStore((state) => state.user?.role);
   const isEmployer = role ? (EMPLOYER_ROLES as readonly string[]).includes(role) : false;
-  const [activeTab, setActiveTab] = useState<CareerTab>("jobs");
+  const route = useRoute<RouteProp<MainTabParamList, "Jobs">>();
+  const [activeTab, setActiveTab] = useState<CareerTab>(route.params?.tab ?? "jobs");
+
+  // Bugün ekranındaki "Tümü" bağlantıları belirli bir sekmeyle gelir (ör. Başvurularım).
+  useEffect(() => {
+    if (route.params?.tab) {
+      setActiveTab(route.params.tab);
+    }
+  }, [route.params?.tab]);
   const [savedSearchVisible, setSavedSearchVisible] = useState(false);
+
+  const tabs: { key: CareerTab; label: string }[] = [{ key: "jobs", label: "İlanlar" }];
+  if (!isEmployer) tabs.push({ key: "discover", label: "Keşfet" });
+  tabs.push({ key: "applications", label: "Başvurularım" });
+  if (isEmployer) tabs.push({ key: "postings", label: "İlanlarım" });
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {!isEmployer ? (
-        <TouchableOpacity
-          style={styles.savedSearchButton}
-          onPress={() => setSavedSearchVisible(true)}
-          accessibilityLabel="Kayıtlı Aramalarım"
-        >
-          <Bookmark size={iconSizes.sm} color={colors.accentGold} strokeWidth={iconStrokeWidth} />
-          <Text style={[styles.savedSearchButtonText, { color: colors.accentGold }]}>Kayıtlı Aramalarım</Text>
-        </TouchableOpacity>
-      ) : null}
-      <View style={[styles.tabBar, { borderBottomColor: colors.border }]}>
-        <TouchableOpacity
-          style={[styles.tabButton, activeTab === "jobs" && { borderBottomColor: colors.accentGold }]}
-          onPress={() => setActiveTab("jobs")}
-        >
-          <Text
-            style={[
-              styles.tabText,
-              { color: colors.textSecondary },
-              activeTab === "jobs" && { color: colors.accentGold, fontWeight: typography.weights.semibold },
-            ]}
-          >
-            İlanlar
-          </Text>
-        </TouchableOpacity>
+      <View style={[styles.titleRow, { paddingTop: insets.top + spacing.sm }]}>
+        <Text style={[styles.title, { color: colors.textPrimary }]}>İlanlar</Text>
         {!isEmployer ? (
-          <TouchableOpacity
-            style={[styles.tabButton, activeTab === "discover" && { borderBottomColor: colors.accentGold }]}
-            onPress={() => setActiveTab("discover")}
+          <Pressable
+            onPress={() => setSavedSearchVisible(true)}
+            style={[styles.roundButton, { backgroundColor: colors.surface }]}
+            accessibilityRole="button"
+            accessibilityLabel="Kayıtlı Aramalarım"
           >
-            <Text
-              style={[
-                styles.tabText,
-                { color: colors.textSecondary },
-                activeTab === "discover" && { color: colors.accentGold, fontWeight: typography.weights.semibold },
-              ]}
-            >
-              Keşfet
-            </Text>
-          </TouchableOpacity>
+            <Bookmark size={iconSizes.sm} color={colors.textPrimary} strokeWidth={iconStrokeWidth} />
+          </Pressable>
         ) : null}
-        <TouchableOpacity
-          style={[styles.tabButton, activeTab === "applications" && { borderBottomColor: colors.accentGold }]}
-          onPress={() => setActiveTab("applications")}
-        >
-          <Text
-            style={[
-              styles.tabText,
-              { color: colors.textSecondary },
-              activeTab === "applications" && { color: colors.accentGold, fontWeight: typography.weights.semibold },
-            ]}
-          >
-            Başvurularım
-          </Text>
-        </TouchableOpacity>
-        {isEmployer ? (
-          <TouchableOpacity
-            style={[styles.tabButton, activeTab === "postings" && { borderBottomColor: colors.accentGold }]}
-            onPress={() => setActiveTab("postings")}
-          >
-            <Text
-              style={[
-                styles.tabText,
-                { color: colors.textSecondary },
-                activeTab === "postings" && { color: colors.accentGold, fontWeight: typography.weights.semibold },
-              ]}
-            >
-              İlanlarım
-            </Text>
-          </TouchableOpacity>
-        ) : null}
+      </View>
+
+      <View style={styles.segmentRow}>
+        {tabs.map((tab) => {
+          const active = tab.key === activeTab;
+          return (
+            <Pressable key={tab.key} onPress={() => setActiveTab(tab.key)} style={styles.segment} accessibilityRole="button">
+              <Text style={[styles.segmentText, { color: active ? colors.accentGold : colors.textSecondary }, active && styles.segmentActive]}>
+                {tab.label}
+              </Text>
+              <View style={[styles.segmentBar, { backgroundColor: active ? colors.accentGold : "transparent" }]} />
+            </Pressable>
+          );
+        })}
       </View>
 
       {activeTab === "jobs" ? <JobListTab /> : null}
@@ -105,34 +79,13 @@ export function CareerScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  savedSearchButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    alignSelf: "flex-end",
-  },
-  savedSearchButtonText: {
-    fontSize: typography.sizes.sm,
-    fontWeight: typography.weights.semibold,
-  },
-  tabBar: {
-    flexDirection: "row",
-    borderBottomWidth: 1,
-  },
-  tabButton: {
-    flex: 1,
-    alignItems: "center",
-    paddingVertical: spacing.md,
-    borderBottomWidth: 2,
-    borderBottomColor: "transparent",
-  },
-  tabText: {
-    fontSize: typography.sizes.sm,
-    fontWeight: typography.weights.medium,
-  },
+  container: { flex: 1 },
+  titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md },
+  title: { fontSize: 32, lineHeight: 38, fontWeight: "800" },
+  roundButton: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  segmentRow: { flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.md, marginTop: spacing.sm, marginBottom: spacing.sm },
+  segment: { alignItems: "center" },
+  segmentText: { fontSize: 14, fontWeight: "500", paddingVertical: 6 },
+  segmentActive: { fontWeight: "700" },
+  segmentBar: { height: 2, alignSelf: "stretch", borderRadius: 1 },
 });

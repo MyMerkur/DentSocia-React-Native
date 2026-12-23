@@ -20,8 +20,8 @@ export function NotificationsHeaderButton() {
 
   return (
     <>
-      <TouchableOpacity style={styles.button} onPress={() => setVisible(true)} accessibilityLabel="Bildirimler">
-        <Bell size={iconSizes.md} color={colors.textPrimary} strokeWidth={iconStrokeWidth} />
+      <TouchableOpacity style={[styles.button, { backgroundColor: colors.surface }]} onPress={() => setVisible(true)} accessibilityLabel="Bildirimler">
+        <Bell size={iconSizes.sm} color={colors.textPrimary} strokeWidth={iconStrokeWidth} />
         {unreadCount > 0 ? (
           <View style={[styles.badge, { backgroundColor: colors.danger, borderColor: colors.surface }]}>
             <Text style={styles.badgeText}>{unreadCount > 9 ? "9+" : unreadCount}</Text>
@@ -35,8 +35,11 @@ export function NotificationsHeaderButton() {
 
 const styles = StyleSheet.create({
   button: {
-    marginRight: 4,
-    padding: 6,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
   },
   badge: {
     position: "absolute",

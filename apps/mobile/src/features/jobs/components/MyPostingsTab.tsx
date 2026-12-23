@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useTabBarInset } from "../../../navigation/useTabBarInset";
 import { Briefcase } from "lucide-react-native";
 import { getApiErrorMessage } from "@dentsocia/api-client";
 import { radii, spacing, typography } from "@dentsocia/ui-tokens";
@@ -20,7 +21,14 @@ function daysUntil(dateIso: string): number {
   return Math.max(0, Math.ceil((new Date(dateIso).getTime() - Date.now()) / (24 * 60 * 60 * 1000)));
 }
 
-export function MyPostingsTab() {
+interface MyPostingsTabProps {
+  // Klinik İlanlarım ekranı (Figma K2) "+" butonunu başlıkta gösterir; sinyal her artışta oluşturma sheet'ini açar.
+  createSignal?: number;
+  hideCreateButton?: boolean;
+}
+
+export function MyPostingsTab({ createSignal = 0, hideCreateButton = false }: MyPostingsTabProps = {}) {
+  const tabInset = useTabBarInset();
   const { colors } = useTheme();
   const [jobs, setJobs] = useState<JobItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -30,6 +38,10 @@ export function MyPostingsTab() {
   const [applicantsTarget, setApplicantsTarget] = useState<JobItem | null>(null);
   const [candidatesTarget, setCandidatesTarget] = useState<JobItem | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (createSignal > 0) setCreateVisible(true);
+  }, [createSignal]);
 
   const load = useCallback(async () => {
     try {
@@ -88,9 +100,10 @@ export function MyPostingsTab() {
 
   return (
     <>
-      <Button label="+ Yeni İlan" onPress={() => setCreateVisible(true)} style={styles.createButton} />
+      {hideCreateButton ? null : <Button label="+ Yeni İlan" onPress={() => setCreateVisible(true)} style={styles.createButton} />}
 
       <FlatList
+        contentContainerStyle={{ paddingBottom: tabInset }}
         data={jobs}
         keyExtractor={(item) => item.id}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.accentGold} />}

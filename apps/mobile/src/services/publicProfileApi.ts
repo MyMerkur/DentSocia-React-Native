@@ -11,6 +11,10 @@ export interface PublicProfile {
   workplace: string;
   city: string;
   specialties: MicroCompetencyTag[];
+  kycVerified: boolean;
+  experienceYears: number | null;
+  experience: { title: string; workplace: string; startYear: number; endYear: number | null }[];
+  education: { institution: string; program: string; graduationYear: number | null }[];
   references: ReferenceItem[];
 }
 

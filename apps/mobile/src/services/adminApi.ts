@@ -27,7 +27,16 @@ export async function reviewKycDocument(
 }
 
 export type ReportTargetType = "case" | "job" | "user" | "message";
-export type ReportReason = "spam" | "inappropriate_content" | "fake_profile" | "harassment" | "fraud" | "other";
+export type ReportReason =
+  | "spam"
+  | "inappropriate_content"
+  | "fake_profile"
+  | "harassment"
+  | "fraud"
+  | "wrong_info"
+  | "not_a_job"
+  | "discriminatory"
+  | "other";
 
 export interface OpenReport {
   id: string;

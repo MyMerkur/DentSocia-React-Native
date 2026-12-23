@@ -31,6 +31,8 @@ export const NOTIFICATION_TYPES = [
   "job_expiry_reminder",
   "post_hire_verification_due",
   "saved_search_match",
+  "case_social",
+  "interview_invite",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -41,6 +43,11 @@ const notificationSchema = new Schema(
     title: { type: String, required: true, trim: true, maxlength: 150 },
     body: { type: String, trim: true, maxlength: 500, default: "" },
     read: { type: Boolean, default: false },
+    // Uygulama içi yönlendirme (derin bağlantı): örn. { kind: "thread", id: "<threadId>" }.
+    link: {
+      type: new Schema({ kind: { type: String, trim: true }, id: { type: String, trim: true } }, { _id: false }),
+      default: undefined,
+    },
   },
   { timestamps: true },
 );

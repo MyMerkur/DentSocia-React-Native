@@ -84,7 +84,16 @@ export interface MyApplicationItem {
   message: string;
   status: ApplicationStatus;
   createdAt: string;
-  job: { id: string; title: string; employerId: string };
+  // Durum değiştiği an (kabul/ret).
+  updatedAt: string;
+  job: {
+    id: string;
+    title: string;
+    employerId: string;
+    employerName: string;
+    location: string;
+    workType: string | null;
+  };
 }
 
 export interface JobApplicantItem {
@@ -120,7 +129,8 @@ export async function extendJob(jobId: string): Promise<JobItem> {
   return data;
 }
 
-export async function markJobFilled(jobId: string, applicationId: string): Promise<JobItem> {
+// applicationId null = pozisyon platform dışından biriyle doldu (Figma K9).
+export async function markJobFilled(jobId: string, applicationId: string | null): Promise<JobItem> {
   const { data } = await apiClient.post<JobItem>(`/api/v1/jobs/${jobId}/mark-filled`, { applicationId });
   return data;
 }
@@ -146,4 +156,18 @@ export async function updateApplicationStatus(
 ): Promise<JobApplicantItem> {
   const { data } = await apiClient.patch<JobApplicantItem>(`/api/v1/applications/${applicationId}/status`, { status });
   return data;
+}
+
+export async function setJobSaved(jobId: string, saved: boolean): Promise<void> {
+  if (saved) await apiClient.put(`/api/v1/jobs/${jobId}/save`);
+  else await apiClient.delete(`/api/v1/jobs/${jobId}/save`);
+}
+
+export async function getSavedJobs(): Promise<JobItem[]> {
+  const { data } = await apiClient.get<{ jobs: JobItem[] }>("/api/v1/jobs/saved");
+  return data.jobs;
+}
+
+export async function inviteToInterview(applicationId: string, note: string): Promise<void> {
+  await apiClient.post(`/api/v1/applications/${applicationId}/interview-invite`, { note });
 }

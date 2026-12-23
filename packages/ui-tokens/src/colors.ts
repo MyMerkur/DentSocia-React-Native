@@ -1,4 +1,5 @@
-// Design system v2 — "Gece Laciverti & Altın" (DentSocia_Tasarim_Sistemi_ClaudeCode.md).
+// DentSocia Figma palette. Existing semantic token names are intentionally kept
+// so the redesign can roll through the whole app without breaking feature code.
 // Replaces the v1 palette outright (rejected by the user as "sert"/"kahverengi" —
 // see PR history). Existing token *names* are kept so no consuming file needs to
 // change; only hex/rgba values move to the new cool-navy + gold identity, plus a
@@ -9,34 +10,36 @@
 // Health/med-UX rule (spec §1.1): red is reserved for real errors/urgency — general
 // "important" emphasis uses gold instead, to avoid the clinical "alarm" association
 // red carries for a physician audience.
-const textOnAccent = "#171208"; // fixed dark text on gold surfaces, theme-independent
+// Figma "Temel" değişkenleri (22 Aralık 2026 raporu): zemin/kart/metin/vurgu birebir; ara tonlar (elevated,
+// tertiary, secondary/tertiary metin, hover/pressed) bu dört değerden türetildi.
+// Vurgu üstündeki yazı temaya göre değişir: açık temada koyu mavi zemin → beyaz, koyu temada açık mavi zemin → koyu.
 
 const darkColors = {
-  background: "#0D1220",
-  surface: "#131A2C",
-  surfaceElevated: "#1A2238",
-  surfaceTertiary: "#212B45",
-  surfaceGlass: "rgba(160, 180, 255, 0.06)",
+  background: "#000000",
+  surface: "#1C1C1E",
+  surfaceElevated: "#2C2C2E",
+  surfaceTertiary: "#3A3A3C",
+  surfaceGlass: "rgba(255, 255, 255, 0.06)",
   overlay: "rgba(6, 9, 18, 0.72)",
-  border: "rgba(160, 180, 255, 0.09)",
-  borderSubtle: "rgba(160, 180, 255, 0.09)",
-  borderStrong: "rgba(160, 180, 255, 0.17)",
-  textPrimary: "#EDEFF5",
-  textSecondary: "#9AA3BD",
-  textTertiary: "#5C6580",
+  border: "rgba(255, 255, 255, 0.10)",
+  borderSubtle: "rgba(255, 255, 255, 0.10)",
+  borderStrong: "rgba(255, 255, 255, 0.18)",
+  textPrimary: "#FFFFFF",
+  textSecondary: "#A1A1AA",
+  textTertiary: "#6B6B73",
 
-  accentGold: "#D8B872",
-  accentGoldStrong: "#E8CB92",
-  goldBg: "rgba(216, 184, 114, 0.13)",
-  accentGoldHover: "#E8CB92",
-  accentGoldPressed: "#C2A05F",
-  accentGoldDisabled: "rgba(216, 184, 114, 0.35)",
+  accentGold: "#A3B8FF",
+  accentGoldStrong: "#BCCBFF",
+  goldBg: "rgba(163, 184, 255, 0.16)",
+  accentGoldHover: "#BCCBFF",
+  accentGoldPressed: "#7F97E6",
+  accentGoldDisabled: "rgba(163, 184, 255, 0.35)",
 
-  accentBlue: "#7FA8FF",
-  iceBg: "rgba(127, 168, 255, 0.14)",
-  accentBlueHover: "#9DBEFF",
-  accentBluePressed: "#5C82D9",
-  accentBlueDisabled: "rgba(127, 168, 255, 0.35)",
+  accentBlue: "#A3B8FF",
+  iceBg: "rgba(163, 184, 255, 0.16)",
+  accentBlueHover: "#BCCBFF",
+  accentBluePressed: "#7F97E6",
+  accentBlueDisabled: "rgba(163, 184, 255, 0.35)",
 
   danger: "#E27A72",
   dangerHover: "#EA9891",
@@ -48,37 +51,37 @@ const darkColors = {
   warningHover: "#F7B84D",
   warningPressed: "#D6900F",
 
-  photoA: "#283350",
-  photoB: "#111726",
-  textOnAccent,
+  photoA: "#2C2C2E",
+  photoB: "#0E0E10",
+  textOnAccent: "#0C0A14",
 } as const;
 
 const lightColors = {
-  background: "#F5F6FA",
-  surface: "#FFFFFF",
-  surfaceElevated: "#ECEFF7",
-  surfaceTertiary: "#E1E5F1",
+  background: "#FFFFFF",
+  surface: "#F3F3F6",
+  surfaceElevated: "#E8E8EE",
+  surfaceTertiary: "#DCDCE4",
   surfaceGlass: "rgba(20, 30, 60, 0.04)",
   overlay: "rgba(18, 24, 46, 0.45)",
   border: "rgba(20, 30, 60, 0.08)",
   borderSubtle: "rgba(20, 30, 60, 0.08)",
   borderStrong: "rgba(20, 30, 60, 0.14)",
-  textPrimary: "#161B2E",
-  textSecondary: "#4C5670",
-  textTertiary: "#8790A8",
+  textPrimary: "#0C0A14",
+  textSecondary: "#4E4D5A",
+  textTertiary: "#8A8997",
 
-  accentGold: "#9C7635",
-  accentGoldStrong: "#B8863E",
-  goldBg: "rgba(156, 118, 53, 0.10)",
-  accentGoldHover: "#B8863E",
-  accentGoldPressed: "#7C5C29",
-  accentGoldDisabled: "rgba(156, 118, 53, 0.35)",
+  accentGold: "#1B3A9E",
+  accentGoldStrong: "#2B50C4",
+  goldBg: "rgba(27, 58, 158, 0.09)",
+  accentGoldHover: "#2B50C4",
+  accentGoldPressed: "#122A78",
+  accentGoldDisabled: "rgba(27, 58, 158, 0.35)",
 
-  accentBlue: "#3E63D6",
-  iceBg: "rgba(62, 99, 214, 0.10)",
-  accentBlueHover: "#5C7EE0",
-  accentBluePressed: "#2A47A8",
-  accentBlueDisabled: "rgba(62, 99, 214, 0.35)",
+  accentBlue: "#1B3A9E",
+  iceBg: "rgba(27, 58, 158, 0.09)",
+  accentBlueHover: "#2B50C4",
+  accentBluePressed: "#122A78",
+  accentBlueDisabled: "rgba(27, 58, 158, 0.35)",
 
   danger: "#C1433A",
   dangerHover: "#D06158",
@@ -90,9 +93,9 @@ const lightColors = {
   warningHover: "#F7B84D",
   warningPressed: "#D6900F",
 
-  photoA: "#DCE1F0",
-  photoB: "#C7CEE8",
-  textOnAccent,
+  photoA: "#E4E4EB",
+  photoB: "#D2D2DC",
+  textOnAccent: "#FFFFFF",
 } as const;
 
 export const colorSchemes = { dark: darkColors, light: lightColors } as const;
@@ -115,7 +118,7 @@ export const gradients = {
   },
   glass: {
     angle: 180,
-    stops: ["rgba(160, 180, 255, 0.10)", "rgba(160, 180, 255, 0.02)"],
+    stops: ["rgba(255, 255, 255, 0.10)", "rgba(255, 255, 255, 0.02)"],
   },
 } as const;
 

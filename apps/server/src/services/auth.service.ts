@@ -12,6 +12,8 @@ import { sha256Hex } from "../utils/hash";
 import { logger } from "../utils/logger";
 import { USER_ROLES } from "../models/User";
 import { HttpError } from "../utils/httpError";
+import { FEATURE_FLAGS } from "@dentsocia/shared-constants";
+import { acceptInvite, assertInviteUsableForEmail } from "./instructorInvite.service";
 
 const SALT_ROUNDS = 12;
 const MAX_FAILED_ATTEMPTS = 5;
@@ -25,7 +27,7 @@ interface SessionUser {
   role: string;
 }
 
-async function issueSession(user: SessionUser) {
+export async function issueSession(user: SessionUser) {
   const subject = { sub: user._id.toString(), role: user.role };
   const accessToken = signAccessToken(subject);
   const refreshToken = signRefreshToken(subject);
@@ -39,16 +41,39 @@ async function issueSession(user: SessionUser) {
   };
 }
 
-export async function register(email: string, password: string, role: (typeof USER_ROLES)[number]) {
+export async function register(
+  email: string,
+  password: string,
+  role: (typeof USER_ROLES)[number],
+  profile: { displayName?: string; city?: string; inviteCode?: string } = {},
+) {
   const existing = await findUserByEmail(email);
   if (existing) {
     throw new AuthError("Bu e-posta adresi zaten kayıtlı", 409);
   }
 
+  if (profile.inviteCode) {
+    if (!FEATURE_FLAGS.instructorEconomy) {
+      throw new HttpError("Davet kodu şu an kullanılamıyor", 400);
+    }
+    await assertInviteUsableForEmail(profile.inviteCode, email);
+  }
+
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
-  const user = await createUser({ email, passwordHash, role });
+  const user = await createUser({
+    email,
+    passwordHash,
+    role,
+    ...(profile.displayName || profile.city
+      ? { showcase: { displayName: profile.displayName ?? "", city: profile.city ?? "" } }
+      : {}),
+  });
 
   logger.info("auth.register", { userId: user._id.toString(), email: user.email });
+
+  if (profile.inviteCode) {
+    await acceptInvite(user._id.toString(), profile.inviteCode);
+  }
 
   return issueSession(user);
 }

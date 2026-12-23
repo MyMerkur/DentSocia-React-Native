@@ -25,6 +25,10 @@ export async function getPublicProfile(userId: string) {
     workplace: user.showcase.workplace,
     city: user.showcase.city,
     specialties: user.showcase.specialties,
+    kycVerified: user.kycLevel >= 1,
+    experienceYears: user.career.experienceYears,
+    experience: user.career.hiddenSearch ? [] : user.career.experience,
+    education: user.career.hiddenSearch ? [] : (user.career.education ?? []),
     references,
   };
 }

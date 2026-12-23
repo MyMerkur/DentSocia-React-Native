@@ -194,6 +194,14 @@ describe("Matching endpoints", () => {
     const threads = await request(app)
       .get("/api/v1/inbox/threads")
       .set("Authorization", `Bearer ${candidateToken}`);
-    expect(threads.body.threads.some((thread: { id: string }) => thread.id === employerSwipe.body.match.threadId)).toBe(true);
+    // Eşleşmenin sohbeti hazırdır ama ilk mesaja kadar listede görünmez (boş satır kuralı).
+    expect(threads.body.threads.some((thread: { id: string }) => thread.id === employerSwipe.body.match.threadId)).toBe(false);
+    const first = await request(app)
+      .post(`/api/v1/inbox/threads/${employerSwipe.body.match.threadId}/messages`)
+      .set("Authorization", `Bearer ${employerToken}`)
+      .send({ body: "Eşleştik, merhaba!" });
+    expect(first.status).toBe(201);
+    const afterMessage = await request(app).get("/api/v1/inbox/threads").set("Authorization", `Bearer ${candidateToken}`);
+    expect(afterMessage.body.threads.some((thread: { id: string }) => thread.id === employerSwipe.body.match.threadId)).toBe(true);
   });
 });

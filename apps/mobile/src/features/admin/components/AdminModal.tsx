@@ -16,7 +16,8 @@ import {
   type PendingKycDocument,
   type OpenReport,
 } from "../../../services/adminApi";
-import { ShieldCheck, Flag } from "lucide-react-native";
+import { ShieldCheck, Flag, MessageSquareText } from "lucide-react-native";
+import { getPendingEmploymentReviews, moderateEmploymentReview, type EmploymentReviewItem } from "../../../services/employmentReviewApi";
 
 interface AdminModalProps {
   visible: boolean;
@@ -37,6 +38,9 @@ const REASON_LABELS: Record<string, string> = {
   fake_profile: "Sahte Profil",
   harassment: "Taciz",
   fraud: "Dolandırıcılık",
+  wrong_info: "İlandaki bilgiler yanlış",
+  not_a_job: "Bu bir iş ilanı değil",
+  discriminatory: "Ayrımcı veya uygunsuz ifade",
   other: "Diğer",
 };
 
@@ -47,6 +51,7 @@ export function AdminModal({ visible, onClose }: AdminModalProps) {
   const { colors } = useTheme();
   const [documents, setDocuments] = useState<PendingKycDocument[]>([]);
   const [reports, setReports] = useState<OpenReport[]>([]);
+  const [reviews, setReviews] = useState<EmploymentReviewItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [actingId, setActingId] = useState<string | null>(null);
@@ -54,8 +59,9 @@ export function AdminModal({ visible, onClose }: AdminModalProps) {
   function load() {
     setLoading(true);
     setError(null);
-    Promise.all([getPendingKycDocuments(), getOpenReports()])
-      .then(([docs, reps]) => {
+    Promise.all([getPendingKycDocuments(), getOpenReports(), getPendingEmploymentReviews()])
+      .then(([docs, reps, revs]) => {
+        setReviews(revs);
         setDocuments(docs);
         setReports(reps);
       })
@@ -88,6 +94,18 @@ export function AdminModal({ visible, onClose }: AdminModalProps) {
       setReports((current) => current.filter((report) => report.id !== id));
     } catch (err) {
       setError(getApiErrorMessage(err, "Şikâyet çözümlenemedi"));
+    } finally {
+      setActingId(null);
+    }
+  }
+
+  async function handleReviewDecision(id: string, decision: "published" | "rejected") {
+    setActingId(id);
+    try {
+      await moderateEmploymentReview(id, decision);
+      setReviews((current) => current.filter((review) => review.id !== id));
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Yorum değerlendirilemedi"));
     } finally {
       setActingId(null);
     }
@@ -177,6 +195,37 @@ export function AdminModal({ visible, onClose }: AdminModalProps) {
                     style={[styles.rejectButton, { borderColor: colors.danger }]}
                     onPress={() => handleReportDecision(report.id, "dismissed")}
                     disabled={actingId === report.id}
+                  >
+                    <Text style={[styles.decisionButtonText, { color: colors.danger }]}>Reddet</Text>
+                  </TouchableOpacity>
+                </View>
+              </Card>
+            ))
+          )}
+
+          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>İşe giriş yorumları ({reviews.length})</Text>
+          {reviews.length === 0 ? (
+            <EmptyState icon={MessageSquareText} title="İncelenecek yorum yok" />
+          ) : (
+            reviews.map((review) => (
+              <Card key={review.id} variant="flat" style={styles.card}>
+                <View style={styles.cardHeader}>
+                  <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>{review.orgName}</Text>
+                  <Badge label={review.anonymous ? "İsimsiz" : "İsimle"} variant="neutral" />
+                </View>
+                <Text style={[styles.hint, { color: colors.textSecondary }]}>{review.comment || "(yorum metni yok)"}</Text>
+                <View style={styles.decisionRow}>
+                  <TouchableOpacity
+                    style={[styles.approveButton, { backgroundColor: colors.success }]}
+                    onPress={() => handleReviewDecision(review.id, "published")}
+                    disabled={actingId === review.id}
+                  >
+                    <Text style={[styles.decisionButtonText, { color: colors.background }]}>Yayınla</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.rejectButton, { borderColor: colors.danger }]}
+                    onPress={() => handleReviewDecision(review.id, "rejected")}
+                    disabled={actingId === review.id}
                   >
                     <Text style={[styles.decisionButtonText, { color: colors.danger }]}>Reddet</Text>
                   </TouchableOpacity>

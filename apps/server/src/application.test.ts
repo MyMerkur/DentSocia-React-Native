@@ -142,6 +142,9 @@ describe("Application endpoints", () => {
     expect(response.status).toBe(200);
     expect(response.body.applications).toHaveLength(1);
     expect(response.body.applications[0].job.title).toBe("Klinik Asistanı aranıyor");
+    expect(typeof response.body.applications[0].job.employerName).toBe("string");
+    expect(response.body.applications[0].job.employerName.length).toBeGreaterThan(0);
+    expect(response.body.applications[0].updatedAt).toBeDefined();
   });
 
   it("only lets the job owner view and manage applications", async () => {
@@ -182,5 +185,23 @@ describe("Application endpoints", () => {
       .set("Authorization", `Bearer ${otherToken}`)
       .send({ status: "rejected" });
     expect(deniedUpdate.status).toBe(403);
+  });
+
+  it("lets only the job owner send an interview invite, notifying the applicant", async () => {
+    const employer = await registerAndLogin("invite-employer@dentsocia.dev", "klinik");
+    const other = await registerAndLogin("invite-other@dentsocia.dev", "klinik");
+    const doctor = await registerAndLogin("invite-doctor@dentsocia.dev", "hekim");
+    const jobId = await createJob(employer.accessToken, employer.userId);
+    const applied = await request(app)
+      .post(`/api/v1/jobs/${jobId}/applications`)
+      .set("Authorization", `Bearer ${doctor.accessToken}`)
+      .send({ message: "Merhaba" });
+    const path = `/api/v1/applications/${applied.body.id}/interview-invite`;
+
+    expect((await request(app).post(path).set("Authorization", `Bearer ${other.accessToken}`).send({})).status).toBe(403);
+    const ok = await request(app).post(path).set("Authorization", `Bearer ${employer.accessToken}`).send({ note: "Salı 14:00" });
+    expect(ok.status).toBe(200);
+    const list = await request(app).get("/api/v1/notifications").set("Authorization", `Bearer ${doctor.accessToken}`);
+    expect(list.body.notifications.some((item: { type: string }) => item.type === "interview_invite")).toBe(true);
   });
 });

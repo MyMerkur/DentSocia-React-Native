@@ -10,6 +10,10 @@ export const REPORT_REASONS = [
   "fake_profile",
   "harassment",
   "fraud",
+  // Figma O12 · ilan şikâyeti sebepleri
+  "wrong_info",
+  "not_a_job",
+  "discriminatory",
   "other",
 ] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];

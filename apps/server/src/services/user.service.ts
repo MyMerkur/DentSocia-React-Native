@@ -7,10 +7,12 @@ import { HttpError } from "../utils/httpError";
 import { env } from "../config/env";
 import { logger } from "../utils/logger";
 import { EMPLOYER_ROLES } from "@dentsocia/shared-constants";
-import type { updateCareerSchema, updateShowcaseSchema } from "../validators/user.validator";
+import { DEFAULT_NOTIFICATION_PREFS, NOTIFICATION_PREF_KEYS } from "../models/User";
+import type { updateCareerSchema, updateShowcaseSchema, updateNotificationPrefsSchema } from "../validators/user.validator";
 import type { z } from "zod";
 
 type ShowcasePatch = z.infer<typeof updateShowcaseSchema>;
+type NotificationPrefsPatch = z.infer<typeof updateNotificationPrefsSchema>;
 type CareerPatch = z.infer<typeof updateCareerSchema>;
 
 export async function getMe(userId: string) {
@@ -52,6 +54,12 @@ export async function getMe(userId: string) {
       desiredPositions: user.career.desiredPositions,
       experienceYears: user.career.experienceYears,
       experience: user.career.experience,
+      education: user.career.education ?? [],
+      seekCities: user.career.seekCities,
+      seekWorkTypes: user.career.seekWorkTypes,
+      availableFrom: user.career.availableFrom,
+      seekNote: user.career.seekNote,
+      showCases: user.career.showCases,
     },
   };
 }
@@ -145,4 +153,30 @@ export async function deleteAccount(userId: string): Promise<void> {
   await user.save();
 
   logger.info("account.delete.success", { userId });
+}
+
+export function resolveNotificationPrefs(stored: Map<string, boolean> | undefined | null) {
+  return Object.fromEntries(
+    NOTIFICATION_PREF_KEYS.map((key) => [key, stored?.get(key) ?? DEFAULT_NOTIFICATION_PREFS[key]]),
+  ) as Record<(typeof NOTIFICATION_PREF_KEYS)[number], boolean>;
+}
+
+export async function getNotificationPrefs(userId: string) {
+  const user = await findUserById(userId);
+  if (!user) {
+    throw new HttpError("Kullanıcı bulunamadı", 404);
+  }
+  return resolveNotificationPrefs(user.notificationPrefs as Map<string, boolean>);
+}
+
+export async function updateNotificationPrefs(userId: string, patch: NotificationPrefsPatch) {
+  const user = await findUserById(userId);
+  if (!user) {
+    throw new HttpError("Kullanıcı bulunamadı", 404);
+  }
+  for (const [key, value] of Object.entries(patch)) {
+    if (typeof value === "boolean") user.notificationPrefs.set(key, value);
+  }
+  await user.save();
+  return resolveNotificationPrefs(user.notificationPrefs as Map<string, boolean>);
 }

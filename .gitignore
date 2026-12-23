@@ -57,3 +57,6 @@ pnpm-debug.log*
 # Misc
 coverage/
 *.local
+
+# Yerel geliştirme dosya deposu (R2 yokken)
+apps/server/.dev-storage/

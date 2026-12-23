@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { USER_ROLES } from "../models/User";
 
-const passwordPolicy = z
+export const passwordPolicy = z
   .string()
   .min(8, "Şifre en az 8 karakter olmalı")
   .max(72, "Şifre en fazla 72 karakter olabilir")
@@ -13,6 +13,9 @@ export const registerSchema = z.object({
   email: z.string().email(),
   password: passwordPolicy,
   role: z.enum(USER_ROLES),
+  displayName: z.string().trim().min(2).max(80).optional(),
+  city: z.string().trim().max(60).optional(),
+  inviteCode: z.string().trim().min(8).max(64).optional(),
 });
 
 export const loginSchema = z.object({

@@ -6,6 +6,7 @@ import {
   avatarUploadUrlSchema,
   affiliationSchema,
   requestAffiliationSchema,
+  updateNotificationPrefsSchema,
 } from "../validators/user.validator";
 import * as userService from "../services/user.service";
 import * as affiliationRequestService from "../services/affiliationRequest.service";
@@ -82,6 +83,23 @@ export async function deleteAccountHandler(req: AuthenticatedRequest, res: Respo
   try {
     await userService.deleteAccount(req.user!.id);
     res.status(204).send();
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getNotificationPrefsHandler(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    res.status(200).json(await userService.getNotificationPrefs(req.user!.id));
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateNotificationPrefsHandler(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const patch = updateNotificationPrefsSchema.parse(req.body);
+    res.status(200).json(await userService.updateNotificationPrefs(req.user!.id, patch));
   } catch (error) {
     next(error);
   }

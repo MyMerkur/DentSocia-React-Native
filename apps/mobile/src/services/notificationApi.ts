@@ -1,6 +1,6 @@
 import { apiClient } from "./authApi";
 
-export type NotificationType = "kyc_status" | "new_application" | "application_status";
+export type NotificationType = "kyc_status" | "new_application" | "application_status" | "new_message" | "interview_invite" | (string & {});
 
 export interface NotificationItem {
   id: string;
@@ -9,6 +9,7 @@ export interface NotificationItem {
   body: string;
   read: boolean;
   createdAt: string;
+  link?: { kind: "thread" | string; id: string } | null;
 }
 
 export async function getNotifications(): Promise<NotificationItem[]> {

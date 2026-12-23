@@ -9,7 +9,11 @@ import {
   requestAffiliationHandler,
   listMyAffiliationRequestsHandler,
   deleteAccountHandler,
+  getNotificationPrefsHandler,
+  updateNotificationPrefsHandler,
 } from "../controllers/user.controller";
+import { requestPasswordChangeCodeHandler, confirmPasswordChangeHandler } from "../controllers/passwordChange.controller";
+import { authRateLimiter } from "../middlewares/rateLimiter";
 
 export const userRouter = Router();
 
@@ -22,3 +26,7 @@ userRouter.patch("/users/me/affiliation", updateAffiliationHandler);
 userRouter.post("/users/me/affiliation-requests", requestAffiliationHandler);
 userRouter.get("/users/me/affiliation-requests", listMyAffiliationRequestsHandler);
 userRouter.delete("/users/me", deleteAccountHandler);
+userRouter.get("/users/me/notification-preferences", getNotificationPrefsHandler);
+userRouter.patch("/users/me/notification-preferences", updateNotificationPrefsHandler);
+userRouter.post("/users/me/password/request-code", authRateLimiter, requestPasswordChangeCodeHandler);
+userRouter.post("/users/me/password/confirm", authRateLimiter, confirmPasswordChangeHandler);

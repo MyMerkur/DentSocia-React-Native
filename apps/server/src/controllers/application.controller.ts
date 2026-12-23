@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { Response, NextFunction } from "express";
 import type { AuthenticatedRequest } from "../middlewares/auth";
 import { applySchema, applicationStatusSchema } from "../validators/application.validator";
@@ -36,6 +37,15 @@ export async function updateApplicationStatusHandler(req: AuthenticatedRequest, 
     const { status } = applicationStatusSchema.parse(req.body);
     const result = await applicationService.updateApplicationStatus(req.user!.id, req.params.applicationId!, status);
     res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function inviteToInterviewHandler(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const { note } = z.object({ note: z.string().trim().max(300).default("") }).parse(req.body ?? {});
+    res.status(200).json(await applicationService.inviteToInterview(req.user!.id, req.params.applicationId!, note));
   } catch (error) {
     next(error);
   }

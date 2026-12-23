@@ -65,6 +65,16 @@ export interface OrgProfile {
   recentCases: OrgRecentCase[];
   rating: OrgRating;
   postHireVerificationStats: PostHireVerificationStats;
+  // Dentsocia onayından geçmiş işe giriş yorumları (Figma K10 "Çalışan hekimler"); isimsizse author null.
+  employmentReviews: {
+    id: string;
+    milestone: "first_day" | "month_1" | "month_3";
+    experience: "better" | "as_expected" | "harder";
+    comment: string;
+    createdAt: string;
+    author: { id: string; displayName: string; avatarUrl: string | null } | null;
+  }[];
+  averageResponseDays: number | null;
 }
 
 export interface OrgAnnouncement {

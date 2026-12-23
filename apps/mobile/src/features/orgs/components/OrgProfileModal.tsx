@@ -44,7 +44,9 @@ interface OrgProfileModalProps {
   onClose: () => void;
 }
 
-const SHEET_HEIGHT: ViewStyle = { maxHeight: "85%" };
+const SHEET_HEIGHT: ViewStyle = { maxHeight: "92%" };
+
+const MILESTONE_LABEL = { first_day: "İLK GÜN", month_1: "1. AY", month_3: "3. AY" } as const;
 
 function getVerifiedBadgeColor(isVerified: boolean, colors: ThemeColors): string {
   return isVerified ? colors.success : colors.textSecondary;
@@ -54,6 +56,7 @@ export function OrgProfileModal({ visible, orgUserId, onClose }: OrgProfileModal
   const { colors } = useTheme();
   const [profile, setProfile] = useState<OrgProfile | null>(null);
   const [reviews, setReviews] = useState<OrgReview[]>([]);
+  const [reviewSource, setReviewSource] = useState<"employees" | "ratings">("employees");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [messageVisible, setMessageVisible] = useState(false);
@@ -269,6 +272,7 @@ export function OrgProfileModal({ visible, orgUserId, onClose }: OrgProfileModal
     }
   }
 
+  const answeredCount = profile ? profile.postHireVerificationStats.yesCount + profile.postHireVerificationStats.noCount : 0;
   const monthlyIntervalActive = newDuesInterval === "MONTHLY";
   const yearlyIntervalActive = newDuesInterval === "YEARLY";
   const monthlyButtonStyle = monthlyIntervalActive
@@ -297,35 +301,35 @@ export function OrgProfileModal({ visible, orgUserId, onClose }: OrgProfileModal
             <OrgDuesCheckoutWebView orgId={orgUserId} onDone={handleDuesCheckoutDone} />
           ) : profile ? (
             <ScrollView>
-              <View style={styles.profileHeader}>
+              <View style={styles.heroHeader}>
                 <Avatar name={profile.displayName} imageUrl={profile.avatarUrl} size="lg" />
-                <View style={styles.profileHeaderText}>
-                  <Text style={[styles.displayName, { color: colors.textPrimary }]}>{profile.displayName}</Text>
-                  {profile.workplace ? (
-                    <Text style={[styles.workplace, { color: colors.textSecondary }]}>{profile.workplace}</Text>
-                  ) : null}
-                  <Text
-                    style={[styles.verifiedBadge, { color: getVerifiedBadgeColor(profile.isVerifiedOrg, colors) }]}
-                  >
-                    {profile.isVerifiedOrg ? "✅ Doğrulanmış Kurum" : "⚠️ Doğrulanmamış Kurum"}
+                <Text style={[styles.heroName, { color: colors.textPrimary }]}>{profile.displayName}</Text>
+                {profile.workplace || profile.city ? (
+                  <Text style={[styles.workplace, { color: colors.textSecondary }]}>
+                    {[profile.workplace, profile.city].filter(Boolean).join(" · ")}
                   </Text>
-                  <Text style={[styles.ratingSummary, { color: colors.textSecondary }]}>
-                    {profile.rating.count > 0
-                      ? `⭐ ${profile.rating.average} (${profile.rating.count} değerlendirme)`
-                      : "Henüz değerlendirme yok"}
+                ) : null}
+                <Text style={[styles.verifiedBadge, { color: getVerifiedBadgeColor(profile.isVerifiedOrg, colors) }]}>
+                  {profile.isVerifiedOrg ? "✅ Doğrulanmış Kurum" : "⚠️ Doğrulanmamış Kurum"}
+                </Text>
+              </View>
+
+              <View style={[styles.statCard, { backgroundColor: colors.surface }]}>
+                <View style={styles.statCell}>
+                  <Text style={[styles.statValue, { color: answeredCount > 0 ? colors.success : colors.textPrimary }]}>
+                    {answeredCount > 0 ? `${profile.postHireVerificationStats.yesCount} / ${answeredCount}` : "–"}
                   </Text>
-                  {profile.postHireVerificationStats.yesCount + profile.postHireVerificationStats.noCount > 0 ? (
-                    <Text style={[styles.ratingSummary, { color: colors.textSecondary }]}>
-                      Güven Göstergesi: %
-                      {Math.round(
-                        (profile.postHireVerificationStats.yesCount /
-                          (profile.postHireVerificationStats.yesCount + profile.postHireVerificationStats.noCount)) *
-                          100,
-                      )}{" "}
-                      şart uyumu (
-                      {profile.postHireVerificationStats.yesCount + profile.postHireVerificationStats.noCount} yanıt)
-                    </Text>
-                  ) : null}
+                  <Text style={[styles.statLabel, { color: colors.textSecondary }]}>şartlar gerçekleşti</Text>
+                </View>
+                <View style={[styles.statCell, styles.statDivider, { borderLeftColor: colors.border }]}>
+                  <Text style={[styles.statValue, { color: colors.textPrimary }]}>
+                    {profile.averageResponseDays === null ? "–" : profile.averageResponseDays === 0 ? "<1 gün" : `${profile.averageResponseDays} gün`}
+                  </Text>
+                  <Text style={[styles.statLabel, { color: colors.textSecondary }]}>ortalama yanıt</Text>
+                </View>
+                <View style={[styles.statCell, styles.statDivider, { borderLeftColor: colors.border }]}>
+                  <Text style={[styles.statValue, { color: colors.textPrimary }]}>{profile.openJobs.length}</Text>
+                  <Text style={[styles.statLabel, { color: colors.textSecondary }]}>açık ilan</Text>
                 </View>
               </View>
 
@@ -356,10 +360,43 @@ export function OrgProfileModal({ visible, orgUserId, onClose }: OrgProfileModal
                 </View>
               ) : null}
 
-              <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-                Değerlendirmeler ({reviews.length})
-              </Text>
-              {reviews.length === 0 ? (
+              <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Yorumlar</Text>
+              <View style={styles.sourceRow}>
+                {(
+                  [
+                    { key: "employees", label: `Çalışan hekimler · ${profile.employmentReviews.length}` },
+                    { key: "ratings", label: `Değerlendirmeler · ${reviews.length}` },
+                  ] as const
+                ).map((source) => {
+                  const active = reviewSource === source.key;
+                  return (
+                    <TouchableOpacity
+                      key={source.key}
+                      onPress={() => setReviewSource(source.key)}
+                      style={[styles.sourceChip, { backgroundColor: active ? colors.textPrimary : colors.surface }]}
+                    >
+                      <Text style={[styles.sourceChipText, { color: active ? colors.background : colors.textPrimary }]}>{source.label}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              {reviewSource === "employees" ? (
+                profile.employmentReviews.length === 0 ? (
+                  <Text style={[styles.emptyText, { color: colors.textSecondary }]}>Henüz yayınlanmış çalışan yorumu yok</Text>
+                ) : (
+                  profile.employmentReviews.map((review) => (
+                    <View key={review.id} style={[styles.reviewRow, { borderTopColor: colors.border }]}>
+                      <Text style={[styles.reviewMeta, { color: colors.textSecondary }]}>
+                        {MILESTONE_LABEL[review.milestone]} · {review.author ? review.author.displayName.toLocaleUpperCase("tr-TR") : "DOĞRULANMIŞ ÇALIŞAN"}
+                      </Text>
+                      <Text style={[styles.reviewComment, { color: colors.textPrimary }]}>
+                        {review.comment || (review.experience === "better" ? "Beklediğimden iyi" : review.experience === "harder" ? "Beklediğimden zor" : "Beklediğim gibi")}
+                      </Text>
+                    </View>
+                  ))
+                )
+              ) : reviews.length === 0 ? (
                 <Text style={[styles.emptyText, { color: colors.textSecondary }]}>Henüz değerlendirme yok</Text>
               ) : (
                 reviews.map((review) => (
@@ -642,6 +679,17 @@ export function OrgProfileModal({ visible, orgUserId, onClose }: OrgProfileModal
 }
 
 const styles = StyleSheet.create({
+  heroHeader: { alignItems: "center", marginBottom: 16, gap: 4 },
+  heroName: { fontSize: 24, fontWeight: "800", marginTop: 8 },
+  statCard: { flexDirection: "row", borderRadius: 16, paddingVertical: 14, marginBottom: 16 },
+  statCell: { flex: 1, alignItems: "center" },
+  statDivider: { borderLeftWidth: StyleSheet.hairlineWidth },
+  statValue: { fontSize: 20, fontWeight: "800" },
+  statLabel: { fontSize: 11, marginTop: 2 },
+  sourceRow: { flexDirection: "row", gap: 8, marginBottom: 8 },
+  sourceChip: { paddingHorizontal: 14, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  sourceChipText: { fontSize: 12, fontWeight: "700" },
+  reviewMeta: { fontSize: 11, fontWeight: "700", letterSpacing: 0.6 },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",

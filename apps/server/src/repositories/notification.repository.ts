@@ -6,6 +6,7 @@ interface CreateNotificationInput {
   type: NotificationType;
   title: string;
   body: string;
+  link?: { kind: string; id: string };
 }
 
 export async function createNotification(data: CreateNotificationInput) {

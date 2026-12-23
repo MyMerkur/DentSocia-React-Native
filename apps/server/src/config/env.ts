@@ -16,6 +16,8 @@ const envSchema = z.object({
     .default("http://localhost:8081")
     .transform((value) => value.split(",").map((origin) => origin.trim()).filter(Boolean)),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().default(10),
+  API_RATE_LIMIT_MAX: z.coerce.number().default(100),
+  MESSAGE_RATE_LIMIT_MAX: z.coerce.number().default(30),
   R2_ENDPOINT: z.string().default(""),
   R2_ACCESS_KEY: z.string().default(""),
   R2_SECRET_KEY: z.string().default(""),

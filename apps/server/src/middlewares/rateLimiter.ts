@@ -3,7 +3,7 @@ import { env } from "../config/env";
 
 export const apiRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 100,
+  limit: env.API_RATE_LIMIT_MAX,
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -38,4 +38,14 @@ export const instagramRateLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { message: "Çok fazla istek yapıldı, lütfen daha sonra tekrar deneyin" },
+});
+
+// Mesaj gönderimi: kullanıcı başına dakikada en fazla 30 (kimliği doğrulanmış istekler kullanıcıya göre sayılır).
+export const messageRateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: env.MESSAGE_RATE_LIMIT_MAX,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => (req as { user?: { id: string } }).user?.id ?? "anonymous",
+  message: { message: "Çok hızlı mesaj gönderiyorsun, lütfen biraz bekle" },
 });

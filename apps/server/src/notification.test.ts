@@ -226,4 +226,48 @@ describe("Notification endpoints", () => {
       .set("Authorization", `Bearer ${employerToken}`);
     expect(after.body.count).toBe(0);
   });
+
+  it("returns default notification preferences and persists partial updates", async () => {
+    const { accessToken } = await registerAndLogin("notif-prefs@dentsocia.dev");
+    const auth = { Authorization: `Bearer ${accessToken}` };
+
+    const initial = await request(app).get("/api/v1/users/me/notification-preferences").set(auth);
+    expect(initial.status).toBe(200);
+    expect(initial.body).toMatchObject({ messages: true, applications: true, announcements: false });
+
+    const updated = await request(app)
+      .patch("/api/v1/users/me/notification-preferences")
+      .set(auth)
+      .send({ applications: false, announcements: true });
+    expect(updated.body).toMatchObject({ messages: true, applications: false, announcements: true });
+
+    const reread = await request(app).get("/api/v1/users/me/notification-preferences").set(auth);
+    expect(reread.body.applications).toBe(false);
+
+    const invalid = await request(app).patch("/api/v1/users/me/notification-preferences").set(auth).send({ bogus: true });
+    expect(invalid.status).toBe(400);
+  });
+
+  it("keeps the in-app notification but skips email when the group is switched off", async () => {
+    const { accessToken: employerToken, userId: employerId } = await registerAndLogin(
+      "notif-pref-employer@dentsocia.dev",
+      "klinik",
+    );
+    const { accessToken: applicantToken } = await registerAndLogin("notif-pref-applicant@dentsocia.dev", "hekim");
+    await request(app)
+      .patch("/api/v1/users/me/notification-preferences")
+      .set("Authorization", `Bearer ${employerToken}`)
+      .send({ applications: false });
+    const jobId = await createJob(employerToken, employerId);
+    mockSendMail.mockClear();
+
+    await request(app)
+      .post(`/api/v1/jobs/${jobId}/applications`)
+      .set("Authorization", `Bearer ${applicantToken}`)
+      .send({});
+
+    const response = await request(app).get("/api/v1/notifications").set("Authorization", `Bearer ${employerToken}`);
+    expect(response.body.notifications.some((n: { type: string }) => n.type === "new_application")).toBe(true);
+    expect(mockSendMail).not.toHaveBeenCalled();
+  });
 });

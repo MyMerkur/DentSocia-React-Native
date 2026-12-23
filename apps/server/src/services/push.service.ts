@@ -31,6 +31,8 @@ function getFirebaseApp(): App {
 interface SendPushParams {
   title: string;
   body: string;
+  // Derin bağlantı için (FCM data değerleri string olmalı).
+  data?: Record<string, string>;
 }
 
 const UNREGISTERED_ERROR_CODES = new Set([
@@ -52,6 +54,7 @@ export async function sendPushToUser(userId: string, params: SendPushParams): Pr
   const response = await getMessaging(app).sendEachForMulticast({
     tokens: tokens.map((deviceToken) => deviceToken.token),
     notification: { title: params.title, body: params.body },
+    ...(params.data ? { data: params.data } : {}),
   });
 
   const invalidTokens = response.responses

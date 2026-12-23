@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { MICRO_COMPETENCY_TAGS } from "@dentsocia/shared-constants";
+import { MICRO_COMPETENCY_TAGS, JOB_WORK_TYPES } from "@dentsocia/shared-constants";
+import { NOTIFICATION_PREF_KEYS } from "../models/User";
 
 const currentYear = new Date().getFullYear();
 
@@ -30,6 +31,18 @@ const experienceEntrySchema = z.object({
     .optional(),
 });
 
+const educationEntrySchema = z.object({
+  institution: z.string().trim().min(1).max(160),
+  program: z.string().trim().min(1).max(160),
+  graduationYear: z
+    .number()
+    .int()
+    .min(1950)
+    .max(currentYear + 8)
+    .nullable()
+    .optional(),
+});
+
 export const updateCareerSchema = z
   .object({
     openToWork: z.boolean().optional(),
@@ -37,6 +50,12 @@ export const updateCareerSchema = z
     desiredPositions: tagListSchema.optional(),
     experienceYears: z.number().int().min(0).max(60).optional(),
     experience: z.array(experienceEntrySchema).max(20).optional(),
+    education: z.array(educationEntrySchema).max(10).optional(),
+    seekCities: z.array(z.string().trim().min(1).max(60)).max(8).optional(),
+    seekWorkTypes: z.array(z.enum(JOB_WORK_TYPES)).max(4).optional(),
+    availableFrom: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]).optional(),
+    seekNote: z.string().max(300).optional(),
+    showCases: z.boolean().optional(),
   })
   .strict();
 
@@ -54,4 +73,8 @@ export const requestAffiliationSchema = z
   .object({
     orgUserId: z.string().min(1),
   })
+  .strict();
+
+export const updateNotificationPrefsSchema = z
+  .object(Object.fromEntries(NOTIFICATION_PREF_KEYS.map((key) => [key, z.boolean().optional()])) as Record<(typeof NOTIFICATION_PREF_KEYS)[number], z.ZodOptional<z.ZodBoolean>>)
   .strict();

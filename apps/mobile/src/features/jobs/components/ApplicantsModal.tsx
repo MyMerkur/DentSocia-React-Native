@@ -8,7 +8,8 @@ import { Avatar } from "../../../components/Avatar";
 import { Badge } from "../../../components/Badge";
 import { EmptyState } from "../../../components/EmptyState";
 import { SkeletonRow } from "../../../components/Skeleton";
-import { getJobApplications, updateApplicationStatus, markJobFilled, type JobApplicantItem, type JobItem } from "../../../services/jobApi";
+import { getJobApplications, updateApplicationStatus, type JobApplicantItem, type JobItem } from "../../../services/jobApi";
+import { FillPositionSheet } from "./FillPositionSheet";
 import { statusLabel, statusBadgeVariant } from "../statusStyles";
 import { InboxModal } from "../../inbox/components/InboxModal";
 import { UserProfileModal } from "../../profiles/components/UserProfileModal";
@@ -30,7 +31,7 @@ export function ApplicantsModal({ visible, job, onClose }: ApplicantsModalProps)
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [messageTargetId, setMessageTargetId] = useState<string | null>(null);
   const [profileTargetId, setProfileTargetId] = useState<string | null>(null);
-  const [fillingId, setFillingId] = useState<string | null>(null);
+  const [fillVisible, setFillVisible] = useState(false);
 
   useEffect(() => {
     if (!visible || !job) {
@@ -56,21 +57,6 @@ export function ApplicantsModal({ visible, job, onClose }: ApplicantsModalProps)
     }
   }
 
-  async function handleMarkFilled(applicationId: string) {
-    if (!job) {
-      return;
-    }
-    setFillingId(applicationId);
-    try {
-      await markJobFilled(job.id, applicationId);
-      onClose();
-    } catch (err) {
-      setError(getApiErrorMessage(err, "Pozisyon doldu olarak işaretlenemedi"));
-    } finally {
-      setFillingId(null);
-    }
-  }
-
   return (
     <>
       <ModalShell visible={visible} onClose={onClose} variant="sheet" contentStyle={SHEET_HEIGHT}>
@@ -90,6 +76,14 @@ export function ApplicantsModal({ visible, job, onClose }: ApplicantsModalProps)
             <ScrollView>
               {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
               {applicants.length === 0 ? <EmptyState icon={Users} title="Henüz başvuru yok" /> : null}
+              {job?.status === "open" ? (
+                <TouchableOpacity
+                  style={[styles.acceptButton, styles.fillButton, { backgroundColor: colors.accentGold }]}
+                  onPress={() => setFillVisible(true)}
+                >
+                  <Text style={[styles.acceptButtonText, { color: colors.background }]}>Pozisyon doldu</Text>
+                </TouchableOpacity>
+              ) : null}
               {applicants.map((applicant) => (
                 <View key={applicant.id} style={[styles.row, { borderTopColor: colors.border }]}>
                   <Avatar name={applicant.applicant.displayName} imageUrl={applicant.applicant.avatarUrl} size="md" />
@@ -126,17 +120,6 @@ export function ApplicantsModal({ visible, job, onClose }: ApplicantsModalProps)
                         </TouchableOpacity>
                       </View>
                     ) : null}
-                    {applicant.status === "accepted" && job?.status === "open" ? (
-                      <TouchableOpacity
-                        style={[styles.acceptButton, styles.fillButton, { backgroundColor: colors.accentGold }]}
-                        onPress={() => handleMarkFilled(applicant.id)}
-                        disabled={fillingId === applicant.id}
-                      >
-                        <Text style={[styles.acceptButtonText, { color: colors.background }]}>
-                          Pozisyon Doldu — Bu Adayı İşe Aldım
-                        </Text>
-                      </TouchableOpacity>
-                    ) : null}
                   </View>
                 </View>
               ))}
@@ -144,6 +127,16 @@ export function ApplicantsModal({ visible, job, onClose }: ApplicantsModalProps)
           )}
       </ModalShell>
 
+      <FillPositionSheet
+        visible={fillVisible}
+        job={job}
+        applicants={applicants}
+        onClose={() => setFillVisible(false)}
+        onFilled={() => {
+          setFillVisible(false);
+          onClose();
+        }}
+      />
       <InboxModal
         visible={messageTargetId !== null}
         onClose={() => setMessageTargetId(null)}

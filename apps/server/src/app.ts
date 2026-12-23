@@ -1,3 +1,4 @@
+import { devStorageRouter, isDevLocalStorageEnabled } from "./config/devStorage";
 import express from "express";
 import helmet from "helmet";
 import cors from "cors";
@@ -29,6 +30,10 @@ app.use(
     origin: env.CORS_ALLOWED_ORIGINS,
   }),
 );
+// Yerel geliştirme: R2 yokken yükleme/indirme için disk deposu (sadece NODE_ENV=development).
+if (isDevLocalStorageEnabled()) {
+  app.use(devStorageRouter);
+}
 app.use(express.json());
 app.use(mongoSanitize());
 app.use(hpp());

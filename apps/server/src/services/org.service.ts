@@ -9,6 +9,9 @@ import { resolveUserSummary } from "../utils/userSummary";
 import { getOrgRatingSummary } from "./clinicReview.service";
 import { hasActiveSubscription } from "./subscription.service";
 import { getEmployerStats } from "./postHireVerification.service";
+import { listPublishedForOrg } from "./employmentReview.service";
+import { ApplicationModel } from "../models/Application";
+import { JobModel } from "../models/Job";
 import { HttpError } from "../utils/httpError";
 
 export async function searchOrgs(query: string) {
@@ -53,6 +56,14 @@ export async function getOrgProfile(orgUserId: string) {
   const rating = await getOrgRatingSummary(orgUserId);
   const postHireVerificationStats = await getEmployerStats(orgUserId);
   const isPremium = await hasActiveSubscription(orgUserId);
+  const employmentReviews = await listPublishedForOrg(orgUserId);
+  // Ortalama yanıt süresi: karara bağlanan başvurularda (kabul/ret) oluşturma → karar arası gün.
+  const orgJobIds = await JobModel.find({ employerId: orgObjectId }).distinct("_id");
+  const decided = await ApplicationModel.find({ jobId: { $in: orgJobIds }, status: { $ne: "pending" } }).select("createdAt updatedAt").limit(200);
+  const averageResponseDays =
+    decided.length === 0
+      ? null
+      : Math.round(decided.reduce((sum, item) => sum + (item.updatedAt.getTime() - item.createdAt.getTime()), 0) / decided.length / 86400000);
   const recentCases = await Promise.all(
     cases.map(async (caseDoc) => ({
       id: caseDoc._id.toString(),
@@ -79,5 +90,7 @@ export async function getOrgProfile(orgUserId: string) {
     recentCases,
     rating,
     postHireVerificationStats,
+    employmentReviews,
+    averageResponseDays,
   };
 }

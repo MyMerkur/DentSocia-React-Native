@@ -54,8 +54,24 @@ export async function extendJobHandler(req: AuthenticatedRequest, res: Response,
 export async function markJobFilledHandler(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   try {
     const { applicationId } = markJobFilledSchema.parse(req.body);
-    const result = await jobService.markJobFilled(req.user!.id, req.params.jobId!, applicationId);
+    const result = await jobService.markJobFilled(req.user!.id, req.params.jobId!, applicationId ?? null);
     res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function listSavedJobsHandler(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    res.status(200).json({ jobs: await jobService.listSavedJobs(req.user!.id) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function setJobSavedHandler(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    res.status(200).json(await jobService.setJobSaved(req.user!.id, req.params.jobId!, req.method === "PUT"));
   } catch (error) {
     next(error);
   }

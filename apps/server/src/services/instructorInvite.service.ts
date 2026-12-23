@@ -45,6 +45,15 @@ export async function createInvite(adminUserId: string, email: string) {
   return serializeInvite(invite);
 }
 
+// Kayıt sırasında kod girildiyse hesap açılmadan önce doğrulanır (geçersiz kodla hesap oluşmasın).
+export async function assertInviteUsableForEmail(token: string, email: string) {
+  const invite = await findByToken(token);
+  if (!invite) throw new HttpError("Davet kodu geçersiz", 400);
+  if (invite.status !== "pending") throw new HttpError("Bu davet kodu artık geçerli değil", 400);
+  if (invite.expiresAt < new Date()) throw new HttpError("Davet kodunun süresi dolmuş", 400);
+  if (invite.email !== email.trim().toLowerCase()) throw new HttpError("Bu davet kodu bu e-posta adresi için üretilmemiş", 400);
+}
+
 export async function acceptInvite(userId: string, token: string) {
   const invite = await findByToken(token);
   if (!invite) {

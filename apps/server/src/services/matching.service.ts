@@ -40,13 +40,24 @@ async function serializeCandidateCard(candidate: {
   _id: Types.ObjectId;
   email: string;
   showcase: { displayName: string; avatarKey?: string | null };
-  career: { desiredPositions: string[]; experienceYears: number | null };
+  career: {
+    desiredPositions: string[];
+    experienceYears: number | null;
+    seekCities?: string[];
+    seekWorkTypes?: string[];
+    availableFrom?: string;
+    seekNote?: string;
+  };
 }) {
   const summary = await resolveUserSummary(candidate);
   return {
     ...summary,
     desiredPositions: candidate.career.desiredPositions,
     experienceYears: candidate.career.experienceYears,
+    seekCities: candidate.career.seekCities ?? [],
+    seekWorkTypes: candidate.career.seekWorkTypes ?? [],
+    availableFrom: candidate.career.availableFrom ?? "",
+    seekNote: candidate.career.seekNote ?? "",
   };
 }
 

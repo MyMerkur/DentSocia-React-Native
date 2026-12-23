@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { MessageCircle } from "lucide-react-native";
 import { iconSizes, iconStrokeWidth, radii } from "@dentsocia/ui-tokens";
 import { useTheme } from "../../../store/useThemeStore";
-import { getUnreadThreadCount } from "../../../services/inboxApi";
+import { useInboxStore } from "../../../store/useInboxStore";
 import { InboxModal } from "./InboxModal";
 
 // Ana Sayfa header-right, next to NotificationsHeaderButton — replaces the old
@@ -12,13 +12,8 @@ import { InboxModal } from "./InboxModal";
 export function InboxHeaderButton() {
   const { colors } = useTheme();
   const [visible, setVisible] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(0);
-
-  useEffect(() => {
-    getUnreadThreadCount()
-      .then(setUnreadCount)
-      .catch(() => undefined);
-  }, [visible]);
+  // Rozet, soket olaylarıyla canlı güncellenen tek sayaçtan gelir (modal açılışına bağlı değil).
+  const unreadCount = useInboxStore((state) => state.unreadThreads);
 
   return (
     <>

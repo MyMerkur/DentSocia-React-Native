@@ -11,16 +11,38 @@ import { sendEmail, EmailNotConfiguredError } from "./email.service";
 import { sendPushToUser, PushNotConfiguredError } from "./push.service";
 import { logger } from "../utils/logger";
 import { HttpError } from "../utils/httpError";
+import { resolveNotificationPrefs } from "./user.service";
+import type { NotificationPrefKey } from "../models/User";
 import type { NotificationType } from "../models/Notification";
 import type { DevicePlatform } from "../models/DeviceToken";
 
-async function createNotification(userId: string, type: NotificationType, title: string, body: string) {
+// Hangi bildirim türü hangi kullanıcı tercihine bağlı; eşlenmeyenler (KYC, abonelik, ödeme…) her zaman gider.
+const PREF_BY_TYPE: Partial<Record<NotificationType, NotificationPrefKey>> = {
+  new_message: "messages",
+  new_application: "applications",
+  application_status: "applications",
+  post_hire_verification_due: "applications",
+  saved_search_match: "savedSearches",
+  case_social: "social",
+  interview_invite: "applications",
+};
+
+async function createNotification(userId: string, type: NotificationType, title: string, body: string, link?: { kind: string; id: string }) {
   const notification = await createNotificationRecord({
     userId: new Types.ObjectId(userId),
     type,
     title,
     body,
+    link,
   });
+
+  const prefKey = PREF_BY_TYPE[type];
+  if (prefKey) {
+    const owner = await findUserById(userId);
+    const prefs = resolveNotificationPrefs(owner?.notificationPrefs as Map<string, boolean> | undefined);
+    // Kullanıcı bu grubu kapattıysa uygulama içi kayıt kalır, push/e-posta gitmez.
+    if (!prefs[prefKey]) return notification;
+  }
 
   try {
     const user = await findUserById(userId);
@@ -39,7 +61,7 @@ async function createNotification(userId: string, type: NotificationType, title:
   }
 
   try {
-    await sendPushToUser(userId, { title, body });
+    await sendPushToUser(userId, { title, body, data: link ? { kind: link.kind, id: link.id } : undefined });
   } catch (error) {
     if (error instanceof PushNotConfiguredError) {
       logger.info("notification.push.skipped", { userId, reason: error.message });
@@ -82,10 +104,20 @@ export async function notifyApplicationStatusChange(applicantId: string, jobTitl
   await createNotification(applicantId, "application_status", title, body);
 }
 
-export async function notifyNewMessage(recipientId: string, senderName: string) {
+// Bildirim metni mesaj İÇERİĞİNİ taşımaz (kilit ekranında hassas içerik görünmez); yalnızca gönderen adı + sohbete derin bağlantı.
+export async function notifyNewMessage(recipientId: string, senderName: string, threadId: string) {
   const title = "Yeni mesaj";
   const body = `${senderName} size bir mesaj gönderdi`;
-  await createNotification(recipientId, "new_message", title, body);
+  await createNotification(recipientId, "new_message", title, body, { kind: "thread", id: threadId });
+}
+
+export async function notifyInterviewInviteMessage(recipientId: string, senderName: string, threadId: string) {
+  await createNotification(recipientId, "interview_invite", "Görüşme daveti", `${senderName} sizi görüşmeye davet etti`, { kind: "thread", id: threadId });
+}
+
+export async function notifyInterviewResponse(inviterId: string, responderName: string, action: "accepted" | "reschedule_requested", threadId: string) {
+  const body = action === "accepted" ? `${responderName} görüşme davetini kabul etti` : `${responderName} görüşme için başka bir saat önerdi`;
+  await createNotification(inviterId, "interview_invite", "Görüşme daveti yanıtı", body, { kind: "thread", id: threadId });
 }
 
 export async function notifyNewMatch(userId: string, counterpartName: string, jobTitle: string) {
@@ -138,6 +170,7 @@ export async function listNotifications(userId: string) {
     title: notification.title,
     body: notification.body,
     read: notification.read,
+    link: notification.link?.kind && notification.link?.id ? { kind: notification.link.kind, id: notification.link.id } : null,
     createdAt: notification.createdAt,
   }));
 }
@@ -267,4 +300,15 @@ export async function notifySavedSearchMatch(userId: string, jobTitle: string) {
   const title = "Kayıtlı aramanla eşleşen yeni ilan";
   const body = `"${jobTitle}" ilanı, kaydettiğin arama kriterleriyle eşleşiyor`;
   await createNotification(userId, "saved_search_match", title, body);
+}
+
+export async function notifyCaseSocial(authorId: string, actorName: string, caseTitle: string, kind: "like" | "comment") {
+  const title = kind === "like" ? "Vakan beğenildi" : "Vakana yorum yapıldı";
+  const body = `${actorName}, "${caseTitle}" vakanı ${kind === "like" ? "beğendi" : "yorumladı"}`;
+  await createNotification(authorId, "case_social", title, body);
+}
+
+export async function notifyInterviewInvite(applicantId: string, jobTitle: string, employerName: string, note: string) {
+  const body = `${employerName}, "${jobTitle}" ilanı için seni görüşmeye davet etti${note ? `: ${note}` : ""}`;
+  await createNotification(applicantId, "interview_invite", "Görüşme daveti", body);
 }

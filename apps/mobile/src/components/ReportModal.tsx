@@ -19,8 +19,16 @@ interface ReportModalProps {
 
 const SHEET_HEIGHT: ViewStyle = { maxHeight: "70%" };
 
-const REASONS: readonly ReportReason[] = ["spam", "inappropriate_content", "fake_profile", "harassment", "fraud", "other"];
+const REASONS_BY_TARGET: Record<ReportTargetType, readonly ReportReason[]> = {
+  job: ["wrong_info", "not_a_job", "discriminatory", "other"],
+  case: ["inappropriate_content", "spam", "fraud", "other"],
+  user: ["spam", "inappropriate_content", "fake_profile", "harassment", "fraud", "other"],
+  message: ["spam", "harassment", "inappropriate_content", "other"],
+};
 const REASON_LABELS: Record<ReportReason, string> = {
+  wrong_info: "İlandaki bilgiler yanlış",
+  not_a_job: "Bu bir iş ilanı değil",
+  discriminatory: "Ayrımcı veya uygunsuz ifade",
   spam: "Spam",
   inappropriate_content: "Uygunsuz İçerik",
   fake_profile: "Sahte Profil",
@@ -29,11 +37,11 @@ const REASON_LABELS: Record<ReportReason, string> = {
   other: "Diğer",
 };
 
-// PRD v3 §5.1 — tek şikâyet altyapısı, her yerden aynı modal çağrılabilir (targetType/targetId
-// prop olarak alınır). Bu oturumda somut kullanım UserProfileModal'da; case/job/mesaj
-// yüzeylerine bağlama ayrı bir takip işi.
+// PRD v3 §5.1 — tek şikâyet altyapısı (Figma O12). Sebep listesi hedef türüne göre değişir;
+// kullanım yerleri: kullanıcı profili, ilan detayı, vaka detayı.
 export function ReportModal({ visible, onClose, targetType, targetId }: ReportModalProps) {
   const { colors } = useTheme();
+  const reasons = REASONS_BY_TARGET[targetType];
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -67,7 +75,7 @@ export function ReportModal({ visible, onClose, targetType, targetId }: ReportMo
 
   return (
     <ModalShell visible={visible} onClose={handleClose} variant="sheet" contentStyle={SHEET_HEIGHT}>
-      <Text style={[styles.title, { color: colors.textPrimary }]}>Şikâyet Et</Text>
+      <Text style={[styles.title, { color: colors.textPrimary }]}>{targetType === "job" ? "Bu ilanı neden bildiriyorsun?" : "Şikâyet Et"}</Text>
 
       {done ? (
         <>
@@ -80,9 +88,9 @@ export function ReportModal({ visible, onClose, targetType, targetId }: ReportMo
         <>
           <ChipSingleSelect
             label="Sebep"
-            options={REASONS.map((value) => REASON_LABELS[value])}
+            options={reasons.map((value) => REASON_LABELS[value])}
             selected={reason ? REASON_LABELS[reason] : null}
-            onChange={(label) => setReason(REASONS.find((value) => REASON_LABELS[value] === label) ?? null)}
+            onChange={(label) => setReason(reasons.find((value) => REASON_LABELS[value] === label) ?? null)}
           />
           <Input
             style={styles.field}

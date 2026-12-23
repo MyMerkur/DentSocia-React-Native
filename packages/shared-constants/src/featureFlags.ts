@@ -3,7 +3,7 @@
 // route/ekran flag kapalıyken mount edilmiyor/gösterilmiyor ama olduğu gibi duruyor. Flag açılırsa
 // özellik hiçbir kod değişikliği gerekmeden geri gelir. Referans PRD satırı köşeli parantezde.
 export const FEATURE_FLAGS = {
-  socialFeed: false, // [Faz 2 kapsam: "Ana akış (feed)"] — GET /cases (feed listesi) + FeedScreen
+  socialFeed: true, // [Faz 2 kapsam: "Ana akış (feed)"] — GET /cases (feed listesi), vaka detayı/beğeni/kaydet/yorum + Akış sekmesi. Figma tasarımı Akış'ı ana sekme yaptığı için açıldı (2026-12).
   candidatePoolSearch: false, // [Faz 2 kapsam: "aday havuzunda arama (ücretli)"] — Sniper arama/unlock
   instructorEconomy: false, // [Faz 3 kapsam: "Eğitmen (KOL)... kilitli premium içerik, abonelik, sertifika doğrulama ağı"]
   communityHubs: false, // [Faz 3 kapsam: "kapalı topluluklar (Hub)"]

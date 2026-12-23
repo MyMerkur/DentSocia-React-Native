@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { ScrollView, StyleSheet, Text, View, type ViewStyle } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SwipeBackModal } from "../../../components/SwipeBackModal";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Check } from "lucide-react-native";
 import { getApiErrorMessage } from "@dentsocia/api-client";
 import {
   JOB_POSITIONS,
@@ -21,7 +24,6 @@ import {
   type JobClinicAmenity,
 } from "@dentsocia/shared-constants";
 import { spacing, typography } from "@dentsocia/ui-tokens";
-import { ModalShell } from "../../../components/ModalShell";
 import { Input } from "../../../components/Input";
 import { Button } from "../../../components/Button";
 import { ChipSingleSelect, ChipMultiSelect } from "../../../components/ChipSelect";
@@ -35,11 +37,13 @@ interface CreateJobModalProps {
   onCreated: (job: JobItem) => void;
 }
 
-const SHEET_HEIGHT: ViewStyle = { maxHeight: "85%" };
+const STEP_COUNT = 3;
 const SGK_OPTIONS = ["SGK var", "SGK yok"] as const;
 
 export function CreateJobModal({ visible, onClose, onCreated }: CreateJobModalProps) {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const [step, setStep] = useState(1);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [location, setLocation] = useState("");
@@ -66,6 +70,7 @@ export function CreateJobModal({ visible, onClose, onCreated }: CreateJobModalPr
   const hasSalary = salaryMin.length > 0 || salaryMax.length > 0;
 
   function resetForm() {
+    setStep(1);
     setTitle("");
     setDescription("");
     setLocation("");
@@ -86,6 +91,28 @@ export function CreateJobModal({ visible, onClose, onCreated }: CreateJobModalPr
     setClinicAmenities([]);
     setUnitCount("");
     setEmployeeDentistCount("");
+  }
+
+  // Figma K3–K5: 3 adımlı sihirbaz. Her adım yalnızca kendi zorunlu alanlarını doğrular.
+  function stepError(current: number): string | null {
+    if (current === 1 && (title.trim().length < 3 || !position || !branch || !workType || workDays.length === 0)) {
+      return "Başlık, pozisyon, branş, çalışma tipi ve en az bir gün zorunlu";
+    }
+    if (current === 2 && (!paymentModel || !experienceLevel || !sgkChoice)) {
+      return "Ödeme modeli, tecrübe ve sigorta bilgisi zorunlu";
+    }
+    return null;
+  }
+
+  function handleNext() {
+    const problem = stepError(step);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setError(null);
+    if (step < STEP_COUNT) setStep(step + 1);
+    else handleSubmit();
   }
 
   async function handleSubmit() {
@@ -129,92 +156,86 @@ export function CreateJobModal({ visible, onClose, onCreated }: CreateJobModalPr
     }
   }
 
+  const salaryInputs = (
+    <View style={styles.timeRow}>
+      <Input style={styles.timeField} label="En az" placeholder="25000" value={salaryMin} onChangeText={setSalaryMin} keyboardType="numeric" />
+      <Input style={styles.timeField} label="En çok" placeholder="35000" value={salaryMax} onChangeText={setSalaryMax} keyboardType="numeric" />
+    </View>
+  );
+
   return (
-    <ModalShell visible={visible} onClose={onClose} variant="sheet" contentStyle={SHEET_HEIGHT}>
-      <ScrollView>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>Yeni İlan</Text>
-        <Input style={styles.field} placeholder="Pozisyon başlığı" value={title} onChangeText={setTitle} />
-        <Input
-          style={[styles.field, styles.multiline]}
-          placeholder="Açıklama"
-          value={description}
-          onChangeText={setDescription}
-          multiline
-        />
-        <Input style={styles.field} placeholder="Şehir / ilçe" value={location} onChangeText={setLocation} />
-
-        <ChipSingleSelect label="Pozisyon" options={JOB_POSITIONS} selected={position} onChange={setPosition} />
-        <ChipSingleSelect label="Branş" options={JOB_BRANCHES} selected={branch} onChange={setBranch} />
-        <ChipSingleSelect label="Çalışma tipi" options={JOB_WORK_TYPES} selected={workType} onChange={setWorkType} />
-        <ChipMultiSelect label="Çalışma günleri" options={JOB_WEEKDAYS} selected={workDays} onChange={setWorkDays} />
-
-        <View style={styles.timeRow}>
-          <Input style={styles.timeField} label="Başlangıç" placeholder="09:00" value={workHoursStart} onChangeText={setWorkHoursStart} />
-          <Input style={styles.timeField} label="Bitiş" placeholder="18:00" value={workHoursEnd} onChangeText={setWorkHoursEnd} />
+    <SwipeBackModal visible={visible} animationType="slide" onClose={onClose}>
+      <View style={[styles.container, { backgroundColor: colors.background, paddingTop: insets.top + spacing.sm }]}>
+        <View style={styles.header}>
+          <Pressable onPress={step === 1 ? onClose : () => setStep(step - 1)} accessibilityRole="button">
+            <Text style={[styles.headerLink, { color: colors.textSecondary }]}>{step === 1 ? "Vazgeç" : "Geri"}</Text>
+          </Pressable>
+          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>Yeni ilan</Text>
+          <Text style={[styles.headerLink, { color: colors.textSecondary }]}>{step} / {STEP_COUNT}</Text>
+        </View>
+        <View style={styles.progress}>
+          {Array.from({ length: STEP_COUNT }, (_, index) => (
+            <View key={index} style={[styles.bar, { backgroundColor: index < step ? colors.accentBlue : colors.borderStrong }]} />
+          ))}
         </View>
 
-        <ChipSingleSelect label="Ödeme modeli" options={JOB_PAYMENT_MODELS} selected={paymentModel} onChange={setPaymentModel} />
-        <ChipSingleSelect label="Tecrübe" options={JOB_EXPERIENCE_LEVELS} selected={experienceLevel} onChange={setExperienceLevel} />
-        <ChipSingleSelect label="Sigorta" options={SGK_OPTIONS} selected={sgkChoice} onChange={setSgkChoice} />
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          {step === 1 ? (
+            <>
+              <Input style={styles.field} placeholder="Pozisyon başlığı" value={title} onChangeText={setTitle} />
+              <Input style={styles.field} placeholder="Şehir / ilçe" value={location} onChangeText={setLocation} />
+              <ChipSingleSelect label="Pozisyon" options={JOB_POSITIONS} selected={position} onChange={setPosition} />
+              <ChipSingleSelect label="Branş" options={JOB_BRANCHES} selected={branch} onChange={setBranch} />
+              <ChipSingleSelect label="Çalışma tipi" options={JOB_WORK_TYPES} selected={workType} onChange={setWorkType} />
+              <ChipMultiSelect label="Günler" options={JOB_WEEKDAYS} selected={workDays} onChange={setWorkDays} />
+              <View style={styles.timeRow}>
+                <Input style={styles.timeField} label="Başlangıç" placeholder="09:00" value={workHoursStart} onChangeText={setWorkHoursStart} />
+                <Input style={styles.timeField} label="Bitiş" placeholder="18:00" value={workHoursEnd} onChangeText={setWorkHoursEnd} />
+              </View>
+            </>
+          ) : null}
 
-        <Text style={[styles.label, { color: colors.textPrimary }]}>Aranan yetkinlikler</Text>
-        <TagPicker selected={specialties} onChange={setSpecialties} />
+          {step === 2 ? (
+            <>
+              <ChipSingleSelect label="Ödeme modeli" options={JOB_PAYMENT_MODELS} selected={paymentModel} onChange={setPaymentModel} />
+              {salaryInputs}
+              {hasSalary ? <ChipSingleSelect label="Maaş tipi" options={JOB_SALARY_TYPES} selected={salaryType} onChange={setSalaryType} /> : null}
+              <Input style={styles.field} label="Prim yüzdesi" placeholder="20" value={premiumPercentage} onChangeText={setPremiumPercentage} keyboardType="numeric" />
+              <View style={[styles.transparent, { backgroundColor: hasSalary ? colors.iceBg : colors.surface }]}>
+                <View style={[styles.transparentIcon, { backgroundColor: hasSalary ? colors.success : colors.borderStrong }]}>
+                  <Check size={16} color="#FFFFFF" />
+                </View>
+                <View style={styles.timeField}>
+                  <Text style={[styles.label, { color: colors.textPrimary }]}>{hasSalary ? "Şeffaf ilan olacak" : "Maaş ekle, şeffaf ilan ol"}</Text>
+                  <Text style={{ color: colors.textSecondary, fontSize: 12 }}>Maaş bilgisi olan ilanlar listede üstte görünür.</Text>
+                </View>
+              </View>
+              <ChipSingleSelect label="Tecrübe" options={JOB_EXPERIENCE_LEVELS} selected={experienceLevel} onChange={setExperienceLevel} />
+              <ChipSingleSelect label="SGK" options={SGK_OPTIONS} selected={sgkChoice} onChange={setSgkChoice} />
+            </>
+          ) : null}
 
-        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Opsiyonel</Text>
+          {step === 3 ? (
+            <>
+              <Input style={[styles.field, styles.multiline]} placeholder="Açıklama" value={description} onChangeText={setDescription} multiline />
+              <Text style={[styles.label, { color: colors.textPrimary }]}>Aranan yetkinlikler</Text>
+              <TagPicker selected={specialties} onChange={setSpecialties} />
+              <ChipMultiSelect label="Klinik olanakları" options={JOB_CLINIC_AMENITIES} selected={clinicAmenities} onChange={setClinicAmenities} />
+              <View style={styles.timeRow}>
+                <Input style={styles.timeField} label="Ünit sayısı" placeholder="4" value={unitCount} onChangeText={setUnitCount} keyboardType="numeric" />
+                <Input style={styles.timeField} label="Çalışan hekim sayısı" placeholder="2" value={employeeDentistCount} onChangeText={setEmployeeDentistCount} keyboardType="numeric" />
+              </View>
+            </>
+          ) : null}
 
-        <View style={styles.timeRow}>
-          <Input
-            style={styles.timeField}
-            label="Min maaş"
-            placeholder="30000"
-            value={salaryMin}
-            onChangeText={setSalaryMin}
-            keyboardType="numeric"
-          />
-          <Input
-            style={styles.timeField}
-            label="Max maaş"
-            placeholder="45000"
-            value={salaryMax}
-            onChangeText={setSalaryMax}
-            keyboardType="numeric"
-          />
+          {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
+        </ScrollView>
+
+        <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.sm, borderTopColor: colors.border, backgroundColor: colors.background }]}>
+          <Button label={step === STEP_COUNT ? "Yayınla" : "Devam"} onPress={handleNext} loading={submitting} fullWidth />
         </View>
-        {hasSalary ? (
-          <ChipSingleSelect label="Maaş tipi" options={JOB_SALARY_TYPES} selected={salaryType} onChange={setSalaryType} />
-        ) : null}
-
-        <Input
-          style={styles.field}
-          label="Prim yüzdesi"
-          placeholder="10"
-          value={premiumPercentage}
-          onChangeText={setPremiumPercentage}
-          keyboardType="numeric"
-        />
-
-        <ChipMultiSelect label="Klinik olanakları" options={JOB_CLINIC_AMENITIES} selected={clinicAmenities} onChange={setClinicAmenities} />
-
-        <View style={styles.timeRow}>
-          <Input style={styles.timeField} label="Ünit sayısı" placeholder="4" value={unitCount} onChangeText={setUnitCount} keyboardType="numeric" />
-          <Input
-            style={styles.timeField}
-            label="Çalışan hekim sayısı"
-            placeholder="2"
-            value={employeeDentistCount}
-            onChangeText={setEmployeeDentistCount}
-            keyboardType="numeric"
-          />
-        </View>
-
-        {error ? <Text style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
-
-        <View style={styles.buttonRow}>
-          <Button label="İptal" onPress={onClose} disabled={submitting} variant="secondary" style={styles.flexButton} />
-          <Button label="Yayınla" onPress={handleSubmit} loading={submitting} style={styles.flexButton} />
-        </View>
-      </ScrollView>
-    </ModalShell>
+      </View>
+    </SwipeBackModal>
   );
 }
 
@@ -253,12 +274,14 @@ const styles = StyleSheet.create({
   error: {
     marginTop: spacing.sm,
   },
-  buttonRow: {
-    flexDirection: "row",
-    gap: spacing.sm,
-    marginTop: spacing.md,
-  },
-  flexButton: {
-    flex: 1,
-  },
+  container: { flex: 1 },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.md },
+  headerTitle: { fontSize: 16, fontWeight: "700" },
+  headerLink: { fontSize: 13, fontWeight: "600" },
+  progress: { flexDirection: "row", gap: 6, paddingHorizontal: spacing.md, marginVertical: spacing.sm },
+  bar: { flex: 1, height: 3, borderRadius: 2 },
+  content: { paddingHorizontal: spacing.md, paddingBottom: spacing.xl },
+  transparent: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 16, padding: 14, marginBottom: spacing.md },
+  transparentIcon: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  footer: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
 });

@@ -61,6 +61,7 @@ export const jobsQuerySchema = z.object({
 
 export const markJobFilledSchema = z
   .object({
-    applicationId: z.string().min(1),
+    // Figma K9: "Platform dışından biri" seçilirse başvuru kimliği gönderilmez.
+    applicationId: z.string().min(1).nullish(),
   })
   .strict();

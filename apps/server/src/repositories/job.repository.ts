@@ -76,7 +76,7 @@ export async function extendJob(id: string) {
   );
 }
 
-export async function markJobFilled(id: string, applicationId: Types.ObjectId) {
+export async function markJobFilled(id: string, applicationId: Types.ObjectId | null) {
   return JobModel.findByIdAndUpdate(
     id,
     { status: "closed", closeReason: "filled", filledApplicationId: applicationId },

@@ -26,6 +26,9 @@ import { hubRouter } from "./hub.routes";
 import { eventRouter } from "./event.routes";
 import { sniperRouter } from "./sniper.routes";
 import { reportRouter } from "./report.routes";
+import { digestRouter } from "./digest.routes";
+import { clinicRouter } from "./clinic.routes";
+import { employmentReviewRouter } from "./employmentReview.routes";
 
 export const apiV1Router = Router();
 
@@ -62,3 +65,6 @@ apiV1Router.use(hubRouter);
 apiV1Router.use(eventRouter);
 apiV1Router.use(sniperRouter);
 apiV1Router.use(reportRouter);
+apiV1Router.use(digestRouter);
+apiV1Router.use(clinicRouter);
+apiV1Router.use(employmentReviewRouter);

@@ -1,261 +1,270 @@
-import { useEffect, type ComponentType } from "react";
-import { Platform, Pressable, StyleSheet, Text, TouchableOpacity, View, type ViewStyle } from "react-native";
-import { createBottomTabNavigator, type BottomTabBarProps } from "@react-navigation/bottom-tabs";
-import { DrawerActions, useNavigation } from "@react-navigation/native";
+import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
+import { Linking } from "react-native";
+import { UserProfileModal } from "../features/profiles/components/UserProfileModal";
+import { parseProfileLink } from "../features/profile/utils/profileLink";
+import { parseThreadLink } from "../features/inbox/utils/threadLink";
+import { useInboxStore } from "../store/useInboxStore";
+import { useInboxSync } from "./useInboxSync";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { Dimensions, Easing, Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from "react-native";
+import Animated, { Easing as ReEasing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { lightHaptic } from "../utils/haptics";
+import { useTabBarStore } from "../store/useTabBarStore";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BlurView } from "@react-native-community/blur";
-import { House, Users, CirclePlus, Briefcase, User, Menu } from "lucide-react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import { duration, elevation, iconSizes, iconStrokeWidth, radii } from "@dentsocia/ui-tokens";
-import { FEATURE_FLAGS } from "@dentsocia/shared-constants";
-import { ProfileScreen } from "../features/profile/screens/ProfileScreen";
-import { FeedScreen } from "../features/feed/screens/FeedScreen";
+import { createBottomTabNavigator, type BottomTabBarProps, type BottomTabNavigationOptions } from "@react-navigation/bottom-tabs";
+import { CalendarDays, BriefcaseBusiness, LayoutGrid, MessageCircle, UserRound, Users } from "lucide-react-native";
+import { elevation, iconSizes, iconStrokeWidth, typography } from "@dentsocia/ui-tokens";
 import { AnnouncementFeedScreen } from "../features/feed/screens/AnnouncementFeedScreen";
-import { HubsScreen } from "../features/hubs/screens/HubsScreen";
-import { CreateCaseScreen } from "../features/cases/screens/CreateCaseScreen";
+import { FeedScreen } from "../features/feed/screens/FeedScreen";
 import { CareerScreen } from "../features/jobs/screens/CareerScreen";
-import { NotificationsHeaderButton } from "../features/notifications/components/NotificationsHeaderButton";
-import { InboxHeaderButton } from "../features/inbox/components/InboxHeaderButton";
+import { ProfileScreen } from "../features/profile/screens/ProfileScreen";
+import { CreateCaseScreen } from "../features/cases/screens/CreateCaseScreen";
+import { MessagesScreen } from "../features/inbox/screens/MessagesScreen";
+import { EMPLOYER_ROLES } from "@dentsocia/shared-constants";
+import { ClinicTodayScreen } from "../features/clinic/screens/ClinicTodayScreen";
+import { ClinicJobsScreen } from "../features/clinic/screens/ClinicJobsScreen";
+import { ClinicApplicantsScreen } from "../features/clinic/screens/ClinicApplicantsScreen";
+import { OnboardingSetupModal } from "../features/onboarding/OnboardingSetupModal";
+import { useAuthStore } from "../store/useAuthStore";
 import { useTheme } from "../store/useThemeStore";
 
 export type MainTabParamList = {
-  Feed: undefined;
-  Hubs: undefined;
-  Create: undefined;
-  Career: undefined;
+  Today: undefined;
+  Jobs: { tab?: "jobs" | "discover" | "applications" | "postings" } | undefined;
+  Flow: undefined;
+  Messages: undefined;
   Profile: undefined;
+  Create: undefined;
 };
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
-interface TabIconProps {
-  focused: boolean;
-  color: string;
+interface IconProps { size?: number; color?: string; strokeWidth?: number }
+function tabIcon(Icon: ComponentType<IconProps>) {
+  return ({ color }: { color: string }) => <Icon size={iconSizes.md} color={color} strokeWidth={iconStrokeWidth} />;
 }
 
-// lucide-react-native doesn't export its icon component type publicly — mirrors the
-// subset every icon actually needs here (see components/EmptyState.tsx for the same pattern).
-interface IconComponentProps {
-  size?: number;
-  color?: string;
-  strokeWidth?: number;
-}
+const TodayIcon = tabIcon(CalendarDays);
+const JobsIcon = tabIcon(BriefcaseBusiness);
+const FlowIcon = tabIcon(LayoutGrid);
+const MessagesIcon = tabIcon(MessageCircle);
+const ProfileIcon = tabIcon(UserRound);
+const CandidatesIcon = tabIcon(Users);
 
-function AnimatedTabIcon(Icon: ComponentType<IconComponentProps>) {
-  return function TabIcon({ focused, color }: TabIconProps) {
-    const focusValue = useSharedValue(focused ? 1 : 0);
+const BAR_PADDING = 5;
+const BAR_GAP = 2;
+const PILL_MS = 260;
+const SCREEN_WIDTH = Dimensions.get("window").width;
 
-    useEffect(() => {
-      focusValue.value = withTiming(focused ? 1 : 0, { duration: duration.fast });
-    }, [focused, focusValue]);
-
-    const animatedStyle = useAnimatedStyle(() => ({
-      transform: [{ scale: 1 + focusValue.value * 0.12 }],
-    }));
-
-    return (
-      <Animated.View style={animatedStyle}>
-        <Icon size={iconSizes.md} color={color} strokeWidth={iconStrokeWidth} />
-      </Animated.View>
-    );
+// Sekmeler arası geçiş: sayfalar soldan/sağdan kayarak gelir. progress: -1 (solda) · 0 (odakta) · 1 (sağda).
+// Akış → Mesajlar gibi sağdaki bir sekmeye geçişte yeni sayfa sağdan girer, eski sayfa sola çıkar.
+type SceneInterpolator = NonNullable<BottomTabNavigationOptions["sceneStyleInterpolator"]>;
+const slideSceneInterpolator: SceneInterpolator = ({ current }) => {
+  return {
+    sceneStyle: {
+      opacity: current.progress.interpolate({ inputRange: [-1, -0.7, 0, 0.7, 1], outputRange: [0, 0.6, 1, 0.6, 0] }),
+      transform: [{ translateX: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-SCREEN_WIDTH * 0.35, 0, SCREEN_WIDTH * 0.35] }) }],
+    },
   };
-}
+};
 
-const FeedTabIcon = AnimatedTabIcon(House);
-const HubsTabIcon = AnimatedTabIcon(Users);
-const CreateTabIcon = AnimatedTabIcon(CirclePlus);
-const CareerTabIcon = AnimatedTabIcon(Briefcase);
-const ProfileTabIcon = AnimatedTabIcon(User);
-
-// headerLeft on Ana Sayfa — opens the sidebar (Faz 5, #72). Sits at the same header
-// height as the title and headerRight icons, so all three stay aligned.
-function SidebarToggle() {
-  const { colors } = useTheme();
-  const navigation = useNavigation();
-
-  return (
-    <TouchableOpacity
-      onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
-      style={styles.sidebarToggle}
-      accessibilityLabel="Menü"
-    >
-      <Menu size={iconSizes.md} color={colors.textPrimary} strokeWidth={iconStrokeWidth} />
-    </TouchableOpacity>
-  );
-}
-
-// headerRight on Ana Sayfa — bildirimler + mesajlar, side by side. Mesajlar used to be
-// its own tab, but with 6 items the raised "Paylaş" button couldn't sit dead-center;
-// dropping it here brings the tab bar to 5 items so Create lands exactly in the middle.
-function FeedHeaderRight() {
-  return (
-    <View style={styles.headerRightRow}>
-      <NotificationsHeaderButton />
-      <InboxHeaderButton />
-    </View>
-  );
-}
-
-const CREATE_ROUTE_NAME = "Create";
-const BAR_HEIGHT = 56;
-const CREATE_BUTTON_SIZE = 52;
-
-// Custom tab bar (spec §7.9) — translucent blurred zemin, and the "Paylaş" tab
-// rendered as a physically-elevated circular button rather than a flattened 5th
-// icon (do not collapse this back into a plain tab). Badges are drawn here
-// directly since a custom `tabBar` bypasses React Navigation's built-in
-// `tabBarBadge` rendering.
 function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const visibleRoutes = state.routes.filter((route) => route.name !== "Create");
+  const activeVisibleIndex = Math.max(0, visibleRoutes.findIndex((route) => route.key === state.routes[state.index]?.key));
+  const [barWidth, setBarWidth] = useState(0);
+  const pillX = useSharedValue(0);
+  const itemWidth = barWidth > 0 ? (barWidth - BAR_PADDING * 2 - BAR_GAP * (visibleRoutes.length - 1)) / visibleRoutes.length : 0;
+
+  useEffect(() => {
+    if (itemWidth === 0) return;
+    pillX.value = withTiming(BAR_PADDING + activeVisibleIndex * (itemWidth + BAR_GAP), { duration: PILL_MS, easing: ReEasing.out(ReEasing.cubic) });
+  }, [activeVisibleIndex, itemWidth, pillX]);
+
+  // Parmağı kaldırmadan çubuk üzerinde kaydırarak sekmeler arasında hızlı geçiş (her geçişte titreşim).
+  const activeIndexRef = useRef(activeVisibleIndex);
+  activeIndexRef.current = activeVisibleIndex;
+  const scrubIndexRef = useRef(-1);
+  const scrubTo = useCallback(
+    (x: number) => {
+      if (itemWidth <= 0) return;
+      const raw = Math.floor((x - BAR_PADDING) / (itemWidth + BAR_GAP));
+      const index = Math.max(0, Math.min(visibleRoutes.length - 1, raw));
+      if (index === scrubIndexRef.current) return;
+      scrubIndexRef.current = index;
+      const target = visibleRoutes[index];
+      if (target && index !== activeIndexRef.current) {
+        lightHaptic();
+        navigation.navigate(target.name);
+      }
+    },
+    [itemWidth, navigation, visibleRoutes],
+  );
+  const startScrub = useCallback(() => {
+    scrubIndexRef.current = activeIndexRef.current;
+  }, []);
+  const scrubGesture = Gesture.Pan()
+    .activeOffsetX([-8, 8])
+    .failOffsetY([-40, 40])
+    .onStart(() => runOnJS(startScrub)())
+    .onUpdate((event) => runOnJS(scrubTo)(event.x));
+
+  const pillStyle = useAnimatedStyle(() => ({ transform: [{ translateX: pillX.value }] }));
+
+  // Akış'ta aşağı kaydırınca çubuk aşağı süzülerek kaybolur, yukarı kaydırınca geri gelir.
+  const hidden = useTabBarStore((state) => state.hidden);
+  const hide = useSharedValue(0);
+  const unreadThreads = useInboxStore((s) => s.unreadThreads);
+  const pendingThreadId = useInboxStore((s) => s.pendingThreadId);
+  // Bildirim / derin bağlantı bir sohbet açmak istediğinde Mesajlar sekmesine geç.
+  useEffect(() => {
+    if (pendingThreadId) navigation.navigate("Messages");
+  }, [pendingThreadId, navigation]);
+  useEffect(() => {
+    hide.value = withTiming(hidden ? 1 : 0, { duration: 260, easing: ReEasing.out(ReEasing.cubic) });
+  }, [hidden, hide]);
+  const hideStyle = useAnimatedStyle(() => ({
+    opacity: 1 - hide.value,
+    transform: [{ translateY: hide.value * (110 + insets.bottom) }],
+  }));
 
   return (
-    <View style={[styles.barWrap, { height: BAR_HEIGHT + insets.bottom, borderTopColor: colors.border }]}>
-      <BlurView
-        style={StyleSheet.absoluteFill}
-        blurType={scheme === "dark" ? "dark" : "light"}
-        blurAmount={16}
-        overlayColor={colors.surface}
-        reducedTransparencyFallbackColor={colors.surface}
-      />
-      {state.routes.map((route, index) => {
-        const { options } = descriptors[route.key];
-        const focused = state.index === index;
-        const color = focused ? colors.accentGold : colors.textSecondary;
-
-        function handlePress() {
-          const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-          if (!focused && !event.defaultPrevented) {
-            navigation.navigate(route.name);
-          }
-        }
-
-        if (route.name === CREATE_ROUTE_NAME) {
+    <Animated.View style={[styles.tabBarWrap, { paddingBottom: Math.max(insets.bottom, 8) }, hideStyle]} pointerEvents={hidden ? "none" : "box-none"}>
+      <GestureDetector gesture={scrubGesture}>
+      <View
+        onLayout={(event) => setBarWidth(event.nativeEvent.layout.width)}
+        style={[
+          styles.tabBar,
+          { backgroundColor: colors.surface, borderColor: colors.border },
+          Platform.select<ViewStyle>({ ios: elevation.medium.ios, android: elevation.medium.android }),
+        ]}
+      >
+        {itemWidth > 0 ? <Animated.View pointerEvents="none" style={[styles.pill, { width: itemWidth, backgroundColor: colors.iceBg }, pillStyle]} /> : null}
+        {visibleRoutes.map((route) => {
+          const index = state.routes.findIndex((item) => item.key === route.key);
+          const focused = state.index === index;
+          const options = descriptors[route.key].options;
+          const color = focused ? colors.accentGold : colors.textSecondary;
           return (
-            <View key={route.key} style={styles.createSlot}>
-              <Pressable
-                onPress={handlePress}
-                accessibilityRole="button"
-                accessibilityLabel={options.title ?? route.name}
-                style={[
-                  styles.createButton,
-                  { backgroundColor: colors.accentGoldStrong },
-                  Platform.select<ViewStyle>({ ios: elevation.glow.ios, android: elevation.glow.android }),
-                ]}
-              >
-                {options.tabBarIcon?.({ focused, color: colors.textOnAccent, size: iconSizes.md })}
-              </Pressable>
-            </View>
+            <Pressable
+              key={route.key}
+              style={styles.tabItem}
+              accessibilityRole="button"
+              accessibilityLabel={options.title ?? route.name}
+              onPress={() => {
+                if (!focused) lightHaptic();
+                navigation.navigate(route.name);
+              }}
+            >
+              <View>
+                {options.tabBarIcon?.({ focused, color, size: iconSizes.md })}
+                {route.name === "Messages" && unreadThreads > 0 ? (
+                  <View style={[styles.tabBadge, { backgroundColor: colors.danger, borderColor: colors.surface }]} accessibilityLabel={`${unreadThreads} okunmamış sohbet`}>
+                    <Text style={styles.tabBadgeText}>{unreadThreads > 9 ? "9+" : unreadThreads}</Text>
+                  </View>
+                ) : null}
+              </View>
+              <Text style={[styles.tabLabel, { color }, focused && styles.tabLabelActive]}>{options.title}</Text>
+            </Pressable>
           );
-        }
-
-        const badgeCount = options.tabBarBadge;
-
-        return (
-          <Pressable
-            key={route.key}
-            onPress={handlePress}
-            accessibilityRole="button"
-            accessibilityLabel={options.title ?? route.name}
-            style={styles.tabItem}
-          >
-            <View>
-              {options.tabBarIcon?.({ focused, color, size: iconSizes.md })}
-              {badgeCount ? (
-                <View style={[styles.badge, { backgroundColor: colors.accentGold }]}>
-                  <Text style={[styles.badgeText, { color: colors.textOnAccent }]}>{badgeCount}</Text>
-                </View>
-              ) : null}
-            </View>
-          </Pressable>
-        );
-      })}
-    </View>
+        })}
+      </View>
+      </GestureDetector>
+    </Animated.View>
   );
 }
 
-// React Navigation invokes `tabBar` as a plain function call, not via createElement -
-// passing `CustomTabBar` directly breaks its hooks ("Invalid hook call"). This module-level
-// wrapper renders it as a real element while staying a stable reference across renders
-// (avoids the react/no-unstable-nested-components warning an inline arrow would trigger).
-function renderTabBar(props: BottomTabBarProps) {
-  return <CustomTabBar {...props} />;
-}
+function renderTabBar(props: BottomTabBarProps) { return <CustomTabBar {...props} />; }
 
 export function MainTabNavigator() {
   const { colors } = useTheme();
-
+  const role = useAuthStore((state) => state.user?.role);
+  // Figma Klinik akışı (K1–K11): kurumsal hesaplar için Bugün · İlanlarım · Adaylar · Mesajlar · Profil.
+  const isEmployer = role ? (EMPLOYER_ROLES as readonly string[]).includes(role) : false;
+  // dentsocia://profile/<id> (CV karekodu) → herkese açık profil modalı.
+  const [linkedProfileId, setLinkedProfileId] = useState<string | null>(null);
+  useInboxSync();
+  const requestOpenThread = useInboxStore((s) => s.requestOpenThread);
+  useEffect(() => {
+    Linking.getInitialURL()
+      .then((url) => {
+        const id = parseProfileLink(url);
+        if (id) setLinkedProfileId(id);
+        const threadId = parseThreadLink(url);
+        if (threadId) requestOpenThread(threadId);
+      })
+      .catch(() => undefined);
+    const subscription = Linking.addEventListener("url", ({ url }) => {
+      const id = parseProfileLink(url);
+      if (id) setLinkedProfileId(id);
+      const threadId = parseThreadLink(url);
+      if (threadId) requestOpenThread(threadId);
+    });
+    return () => subscription.remove();
+  }, [requestOpenThread]);
   return (
+    <>
+    <OnboardingSetupModal />
+    <UserProfileModal visible={linkedProfileId !== null} userId={linkedProfileId} onClose={() => setLinkedProfileId(null)} />
     <Tab.Navigator
+      initialRouteName="Today"
       tabBar={renderTabBar}
       screenOptions={{
         headerStyle: { backgroundColor: colors.surface },
         headerTintColor: colors.textPrimary,
+        headerTitleStyle: styles.headerTitle,
+        headerShadowVisible: false,
+        sceneStyleInterpolator: slideSceneInterpolator,
+        transitionSpec: { animation: "timing", config: { duration: 280, easing: Easing.out(Easing.cubic) } },
       }}
     >
       <Tab.Screen
-        name="Feed"
-        component={FEATURE_FLAGS.socialFeed ? FeedScreen : AnnouncementFeedScreen}
-        options={{
-          title: "Ana Sayfa",
-          tabBarIcon: FeedTabIcon,
-          headerLeft: SidebarToggle,
-          headerRight: FeedHeaderRight,
-        }}
+        name="Today"
+        component={isEmployer ? ClinicTodayScreen : AnnouncementFeedScreen}
+        options={{ title: "Bugün", tabBarIcon: TodayIcon, headerShown: false }}
       />
-      <Tab.Screen name="Hubs" component={HubsScreen} options={{ title: "Topluluklar", tabBarIcon: HubsTabIcon }} />
-      <Tab.Screen name="Create" component={CreateCaseScreen} options={{ title: "Paylaş", tabBarIcon: CreateTabIcon }} />
-      <Tab.Screen name="Career" component={CareerScreen} options={{ title: "Kariyer", tabBarIcon: CareerTabIcon }} />
-      <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: "Profil", tabBarIcon: ProfileTabIcon }} />
+      <Tab.Screen
+        name="Jobs"
+        component={isEmployer ? ClinicJobsScreen : CareerScreen}
+        options={{ title: isEmployer ? "İlanlarım" : "İlanlar", tabBarIcon: JobsIcon, headerShown: false }}
+      />
+      <Tab.Screen
+        name="Flow"
+        component={isEmployer ? ClinicApplicantsScreen : FeedScreen}
+        options={{ title: isEmployer ? "Adaylar" : "Akış", tabBarIcon: isEmployer ? CandidatesIcon : FlowIcon, headerShown: false }}
+      />
+      <Tab.Screen name="Messages" component={MessagesScreen} options={{ title: "Mesajlar", tabBarIcon: MessagesIcon, headerShown: false }} />
+      <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: "Profil", tabBarIcon: ProfileIcon, headerShown: false }} />
+      <Tab.Screen name="Create" component={CreateCaseScreen} options={{ title: "Vaka Paylaş", tabBarButton: () => null, headerShown: false }} />
     </Tab.Navigator>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  sidebarToggle: {
-    marginLeft: 12,
-    padding: 6,
-  },
-  headerRightRow: {
+  tabBadge: { position: "absolute", top: -4, right: -10, minWidth: 16, height: 16, borderRadius: 8, borderWidth: 1.5, alignItems: "center", justifyContent: "center", paddingHorizontal: 3 },
+  tabBadgeText: { color: "#FFFFFF", fontSize: 9, fontWeight: "700" },
+  headerTitle: { fontSize: 17, fontWeight: "700" },
+  // Çubuk içeriğin üstünde yüzer: arkasında dolgu/arka plan yok, yalnızca yuvarlak çubuk görünür.
+  tabBarWrap: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingTop: 6 },
+  pill: { position: "absolute", top: BAR_PADDING, bottom: BAR_PADDING, left: 0, borderRadius: 24 },
+  tabBar: {
     flexDirection: "row",
-    alignItems: "center",
+    borderRadius: 30,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: BAR_PADDING,
+    gap: BAR_GAP,
   },
-  barWrap: {
-    flexDirection: "row",
-    borderTopWidth: StyleSheet.hairlineWidth,
-    overflow: "visible",
-  },
-  tabItem: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  createSlot: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "flex-start",
-  },
+  tabItem: { flex: 1, alignItems: "center", justifyContent: "center", gap: 3, paddingVertical: 8 },
+  tabLabel: { fontSize: 10, fontWeight: typography.weights.medium },
+  tabLabelActive: { fontWeight: typography.weights.semibold },
   createButton: {
-    width: CREATE_BUTTON_SIZE,
-    height: CREATE_BUTTON_SIZE,
-    borderRadius: CREATE_BUTTON_SIZE / 2,
-    marginTop: -(CREATE_BUTTON_SIZE - BAR_HEIGHT) / 2 - 8,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
-  },
-  badge: {
-    position: "absolute",
-    top: -4,
-    right: -10,
-    minWidth: 16,
-    height: 16,
-    borderRadius: radii.pill,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 3,
-  },
-  badgeText: {
-    fontSize: 9,
-    fontWeight: "700",
+    marginRight: 14,
   },
 });

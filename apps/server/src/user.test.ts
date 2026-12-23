@@ -145,6 +145,35 @@ describe("User profile endpoints", () => {
     expect(response.body.career.experience[0].title).toBe("Diş Hekimi");
   });
 
+  it("stores the job-seeker listing fields (cities, work types, start date, note)", async () => {
+    const accessToken = await registerAndLogin("profile-seek@dentsocia.dev");
+    const auth = { Authorization: `Bearer ${accessToken}` };
+
+    const response = await request(app)
+      .patch("/api/v1/users/me/career")
+      .set(auth)
+      .send({
+        openToWork: true,
+        seekCities: ["İzmir", "Manisa"],
+        seekWorkTypes: ["Yarı zamanlı", "Misafir hekim"],
+        availableFrom: "2026-12-01",
+        seekNote: "İmplant cerrahisi ağırlıklı çalışmak istiyorum.",
+        showCases: false,
+      });
+    expect(response.status).toBe(200);
+    expect(response.body.career).toMatchObject({
+      seekCities: ["İzmir", "Manisa"],
+      seekWorkTypes: ["Yarı zamanlı", "Misafir hekim"],
+      availableFrom: "2026-12-01",
+      showCases: false,
+    });
+
+    const badType = await request(app).patch("/api/v1/users/me/career").set(auth).send({ seekWorkTypes: ["Uzaktan"] });
+    expect(badType.status).toBe(400);
+    const badDate = await request(app).patch("/api/v1/users/me/career").set(auth).send({ availableFrom: "yarın" });
+    expect(badDate.status).toBe(400);
+  });
+
   it("returns a pre-signed avatar upload URL and storage key", async () => {
     const accessToken = await registerAndLogin("profile-avatar-upload@dentsocia.dev");
 

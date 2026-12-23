@@ -10,7 +10,11 @@ export async function findUserById(id: string) {
   return UserModel.findById(id);
 }
 
-export async function createUser(data: Pick<User, "email" | "passwordHash" | "role">) {
+export async function findUsersByIds(ids: Types.ObjectId[]) {
+  return UserModel.find({ _id: { $in: ids } }, "email showcase.displayName showcase.avatarKey");
+}
+
+export async function createUser(data: Pick<User, "email" | "passwordHash" | "role"> & { showcase?: Partial<User["showcase"]> }) {
   return UserModel.create(data);
 }
 

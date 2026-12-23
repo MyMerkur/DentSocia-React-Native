@@ -4,8 +4,8 @@ import * as authService from "../services/auth.service";
 
 export async function registerHandler(req: Request, res: Response, next: NextFunction) {
   try {
-    const { email, password, role } = registerSchema.parse(req.body);
-    const result = await authService.register(email, password, role);
+    const { email, password, role, displayName, city, inviteCode } = registerSchema.parse(req.body);
+    const result = await authService.register(email, password, role, { displayName, city, inviteCode });
     res.status(201).json(result);
   } catch (error) {
     next(error);
